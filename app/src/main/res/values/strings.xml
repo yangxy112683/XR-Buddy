@@ -31,8 +31,6 @@
     <string name="common_grant">Grant</string>
     <string name="common_open_settings">Open settings</string>
     <string name="common_on">On</string>
-    <string name="common_off">Off</string>
-    <string name="common_auto">Auto</string>
     <string name="common_nothing">Nothing</string>
     <string name="common_glasses_default">Glasses</string>
     <string name="common_the_glasses">the glasses</string>
@@ -171,11 +169,6 @@
     <string name="glasses_depth_title">3D depth</string>
     <string name="glasses_depth_caption">For the 3D desktop and AI 3D video alike.</string>
     <string name="glasses_hud_colour">HUD colour</string>
-    <string name="glasses_hud_color_mint">Mint</string>
-    <string name="glasses_hud_color_cyan">Cyan</string>
-    <string name="glasses_hud_color_amber">Amber</string>
-    <string name="glasses_hud_color_magenta">Magenta</string>
-    <string name="glasses_hud_color_white">White</string>
     <string name="glasses_hud_fill">Fill</string>
     <string name="glasses_hud_glow">Glow</string>
     <string name="glasses_hud_stroke">Thick strokes</string>
@@ -441,7 +434,6 @@
     <string name="trackpad_no_session">No session</string>
     <string name="trackpad_gesture_hint">tap · hold to drag · 2 fingers scroll</string>
     <string name="trackpad_start_from_main">Start it from the XR Buddy main screen</string>
-    <string name="trackpad_idle">Idle</string>
     <string name="trackpad_lock_phone">Lock phone screen</string>
     <string name="trackpad_glasses_show">Glasses show</string>
     <string name="trackpad_type_text">Type text</string>
@@ -497,7 +489,6 @@
     <string name="home_folder_name_placeholder">Folder name</string>
     <string name="home_running_on_glasses">Running on the glasses</string>
     <string name="home_nothing_running_tap">Nothing running. Tap anywhere to go back.</string>
-    <string name="moonlight_title">Moonlight</string>
     <string name="moonlight_now_playing">Now playing</string>
     <string name="moonlight_resume">Resume</string>
     <string name="moonlight_quit_game">Quit game</string>

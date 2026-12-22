@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.IBinder
 import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.XrBuddyApp
@@ -26,12 +27,25 @@ class SessionService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onCreate() {
-        super.onCreate()
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
+    private var foregroundStarted = false
+
+    private fun ensureNotificationChannel() {
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
         )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureNotificationChannel()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ensureNotificationChannel()
+        if (foregroundStarted) {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -42,13 +56,9 @@ class SessionService : Service() {
             ACTION_UNLOCK -> app.session.lock.unlock("notification")
             ACTION_CANVAS_STANDARD -> app.glasses.setCanvas(Canvas.Standard)
             ACTION_RECENTER -> { app.log.log("Recenter (notification)"); app.glasses.recenter() }
-            ACTION_REFRESH_NOTIFICATION -> {
-                getSystemService(NotificationManager::class.java).createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
-                )
-            }
         }
         startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        foregroundStarted = true
         if (lockJob == null) {
             // Only whether the session is Active shows in the notification: the Starting steps and
             // Restoring of a restart would otherwise rebuild it about eight times per mode switch.
@@ -65,6 +75,7 @@ class SessionService : Service() {
     private var lockJob: Job? = null
 
     override fun onDestroy() {
+        foregroundStarted = false
         lockJob?.cancel(); lockJob = null
         super.onDestroy()
     }
@@ -115,6 +126,5 @@ class SessionService : Service() {
         const val ACTION_UNLOCK = "dev.nargarnd.xrbuddy.action.UNLOCK"
         const val ACTION_CANVAS_STANDARD = "dev.nargarnd.xrbuddy.action.CANVAS_STANDARD"
         const val ACTION_RECENTER = "dev.nargarnd.xrbuddy.action.RECENTER"
-        const val ACTION_REFRESH_NOTIFICATION = "dev.nargarnd.xrbuddy.action.REFRESH_NOTIFICATION"
     }
 }

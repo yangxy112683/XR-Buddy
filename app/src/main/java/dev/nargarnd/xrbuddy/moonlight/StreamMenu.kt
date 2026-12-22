@@ -132,7 +132,7 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
         }
     }
 
-    private class Keys(val label: String, vararg val codes: Short)
+    private class Keys(val label: String, vararg val codes: Short, val labelRes: Int? = null)
 
     private val keys = listOf(
         Keys("Esc", KeyboardTranslator.VK_ESCAPE.toShort()),
@@ -140,7 +140,7 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
         Keys("Alt+Tab", KeyboardTranslator.VK_LMENU.toShort(), KeyboardTranslator.VK_TAB.toShort()),
         Keys("Alt+Enter", KeyboardTranslator.VK_LMENU.toShort(), KeyboardTranslator.VK_RETURN.toShort()),
         Keys("Win+G", KeyboardTranslator.VK_LWIN.toShort(), KeyboardTranslator.VK_G.toShort()),
-        Keys("Task Mgr", KeyboardTranslator.VK_LCONTROL.toShort(), KeyboardTranslator.VK_LSHIFT.toShort(), KeyboardTranslator.VK_ESCAPE.toShort()),
+        Keys("Task Mgr", KeyboardTranslator.VK_LCONTROL.toShort(), KeyboardTranslator.VK_LSHIFT.toShort(), KeyboardTranslator.VK_ESCAPE.toShort(), labelRes = R.string.moonlight_task_mgr),
     )
 
     @Composable
@@ -195,7 +195,7 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
                                     Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp)).background(Xr.SurfaceHi)
                                         .clickable { thenInGame { XrBuddyApp.from(game).log.log("Moonlight: send ${k.label}"); game.sendKeys(k.codes) } },
                                     contentAlignment = Alignment.Center,
-                                ) { Text(k.label, color = Xr.Text, fontSize = 14.sp, fontFamily = Xr.Mono) }
+                                ) { Text(k.labelRes?.let { stringResource(it) } ?: k.label, color = Xr.Text, fontSize = 14.sp, fontFamily = Xr.Mono) }
                             }
                         }
                     }

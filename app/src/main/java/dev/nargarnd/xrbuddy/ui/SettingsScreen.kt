@@ -31,12 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import android.app.LocaleManager
-import android.content.Intent
 import android.os.LocaleList
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.nargarnd.xrbuddy.R
-import dev.nargarnd.xrbuddy.session.SessionService
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nargarnd.xrbuddy.XrBuddyApp
@@ -73,7 +71,7 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpen: (Screen) -> Unit) {
 
         XrCard {
             SectionLabel(stringResource(R.string.settings_section_language))
-        XrCard {
+            Spacer(Modifier.height(10.dp))
             val localeManager = remember(context) { context.getSystemService(LocaleManager::class.java) }
             val currentTag = remember(context.resources.configuration.locales) {
                 val locales = localeManager.applicationLocales
@@ -98,15 +96,12 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpen: (Screen) -> Unit) {
                     else -> LocaleList.getEmptyLocaleList()
                 }
                 localeManager.applicationLocales = target
-                if (app.session.state.value is SessionManager.State.Active || app.displays.display.value != null) {
-                    runCatching {
-                        context.startService(Intent(context, SessionService::class.java).setAction(SessionService.ACTION_REFRESH_NOTIFICATION))
-                    }
-                }
             }
             Text(stringResource(R.string.settings_language_caption), color = Xr.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
-        SectionLabel(stringResource(R.string.settings_section_session))
+
+        XrCard {
+            SectionLabel(stringResource(R.string.settings_section_session))
             Spacer(Modifier.height(4.dp))
             ToggleRow(stringResource(R.string.settings_auto_start), settings.autoStart) { v -> app.session.updateSettings { it.copy(autoStart = v) } }
             Divider()

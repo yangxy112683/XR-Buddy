@@ -31,8 +31,6 @@
     <string name="common_grant">授权</string>
     <string name="common_open_settings">打开设置</string>
     <string name="common_on">开</string>
-    <string name="common_off">关</string>
-    <string name="common_auto">自动</string>
     <string name="common_nothing">无</string>
     <string name="common_glasses_default">眼镜</string>
     <string name="common_the_glasses">眼镜</string>
@@ -171,11 +169,6 @@
     <string name="glasses_depth_title">3D 景深</string>
     <string name="glasses_depth_caption">同时作用于 3D 桌面与 AI 3D 视频。</string>
     <string name="glasses_hud_colour">HUD 颜色</string>
-    <string name="glasses_hud_color_mint">薄荷绿</string>
-    <string name="glasses_hud_color_cyan">青色</string>
-    <string name="glasses_hud_color_amber">琥珀黄</string>
-    <string name="glasses_hud_color_magenta">洋红</string>
-    <string name="glasses_hud_color_white">白色</string>
     <string name="glasses_hud_fill">填充</string>
     <string name="glasses_hud_glow">发光</string>
     <string name="glasses_hud_stroke">粗描边</string>
@@ -441,7 +434,6 @@
     <string name="trackpad_no_session">无活跃会话</string>
     <string name="trackpad_gesture_hint">轻点 · 长按拖动 · 双指滚动</string>
     <string name="trackpad_start_from_main">请从 XR Buddy 主界面启动会话</string>
-    <string name="trackpad_idle">空闲</string>
     <string name="trackpad_lock_phone">锁定手机屏幕</string>
     <string name="trackpad_glasses_show">眼镜显示模式</string>
     <string name="trackpad_type_text">输入文字</string>
@@ -497,7 +489,6 @@
     <string name="home_folder_name_placeholder">文件夹名称</string>
     <string name="home_running_on_glasses">眼镜上正在运行</string>
     <string name="home_nothing_running_tap">暂无运行中的应用，点按任意处返回。</string>
-    <string name="moonlight_title">Moonlight</string>
     <string name="moonlight_now_playing">正在游玩</string>
     <string name="moonlight_resume">继续游玩</string>
     <string name="moonlight_quit_game">退出游戏</string>
