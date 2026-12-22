@@ -891,7 +891,9 @@ class SessionManager(
      */
     fun glassesHostApps(): Boolean = forceWorkDisplay?.not() ?: _settings.value.picturePath.hostsApps(
         android.os.Build.VERSION.SDK_INT,
-        android.provider.Settings.Secure.getInt(context.contentResolver, "mirror_built_in_display", 0),
+        runCatching {
+            android.provider.Settings.Secure.getInt(context.contentResolver, "mirror_built_in_display", 0)
+        }.getOrDefault(0),
     )
 
     /**

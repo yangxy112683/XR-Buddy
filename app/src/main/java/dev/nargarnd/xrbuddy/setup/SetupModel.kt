@@ -76,8 +76,9 @@ object SetupModel {
     fun developerOptionsOn(context: Context) =
         Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
-    fun wirelessDebuggingOn(context: Context) =
+    fun wirelessDebuggingOn(context: Context) = runCatching {
         Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
+    }.getOrDefault(false)
 
     fun isOk(context: Context, item: Item): Boolean = when (item) {
         Item.Overlay -> Settings.canDrawOverlays(context)
