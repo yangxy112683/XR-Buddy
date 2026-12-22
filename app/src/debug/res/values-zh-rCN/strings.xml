@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XR Buddy debug</string>
+    <string name="key_service_label">XR Buddy debug 音量键</string>
+</resources>

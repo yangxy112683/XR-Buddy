@@ -1,5 +1,9 @@
 package dev.nargarnd.xrbuddy.setup
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
+
 import android.Manifest
 import android.content.Intent
 import android.provider.Settings
@@ -60,9 +64,9 @@ import dev.nargarnd.xrbuddy.ui.theme.XrCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class Step(val title: String) {
-    Welcome("Welcome"), Install("Install Shizuku"), Start("Start Shizuku"), Allow("Allow XR Buddy"),
-    Permissions("Permissions"), Done("Done"),
+private enum class Step(@StringRes val titleRes: Int) {
+    Welcome(R.string.setup_step_welcome), Install(R.string.setup_step_install), Start(R.string.setup_step_start), Allow(R.string.setup_step_allow),
+    Permissions(R.string.setup_step_permissions), Done(R.string.setup_step_done),
 }
 
 /**
@@ -119,10 +123,10 @@ fun SetupWizard(onFinish: () -> Unit) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            if (step != Step.Done) QuietButton("Set up later") { finish() }
+            if (step != Step.Done) QuietButton(stringResource(R.string.setup_wizard_later)) { finish() }
         }
         Text(
-            "Step ${step.ordinal + 1} of ${steps.size} · ${step.title}",
+            stringResource(R.string.setup_wizard_step_progress, step.ordinal + 1, steps.size, stringResource(step.titleRes)),
             color = Xr.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
         )
 
@@ -139,13 +143,13 @@ fun SetupWizard(onFinish: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (step != Step.Welcome) QuietButton("Back") { go(-1) } else Spacer(Modifier.width(1.dp))
+            if (step != Step.Welcome) QuietButton(stringResource(R.string.common_back)) { go(-1) } else Spacer(Modifier.width(1.dp))
             Spacer(Modifier.weight(1f))
             when (step) {
-                Step.Done -> PrimaryButton("Finish", modifier = Modifier.width(180.dp)) { finish() }
-                Step.Welcome -> PrimaryButton("Let's go", modifier = Modifier.width(180.dp)) { go(+1) }
+                Step.Done -> PrimaryButton(stringResource(R.string.setup_wizard_finish), modifier = Modifier.width(180.dp)) { finish() }
+                Step.Welcome -> PrimaryButton(stringResource(R.string.setup_wizard_lets_go), modifier = Modifier.width(180.dp)) { go(+1) }
                 else -> PrimaryButton(
-                    if (ok(step)) "Next" else "Waiting…", enabled = ok(step), modifier = Modifier.width(180.dp),
+                    stringResource(if (ok(step)) R.string.setup_wizard_next else R.string.setup_wizard_waiting), enabled = ok(step), modifier = Modifier.width(180.dp),
                 ) { go(+1) }
             }
         }
@@ -165,16 +169,15 @@ private fun Heading(title: String, body: String) {
 @Composable
 private fun WelcomeStep() {
     Heading(
-        "Let's get your glasses ready",
-        "XR Buddy runs your apps on the glasses and turns the phone into a trackpad. To do that it needs a " +
-            "helper app called Shizuku and a few permissions. This takes about three minutes, once.",
+        stringResource(R.string.setup_welcome_heading),
+        stringResource(R.string.setup_welcome_body),
     )
     XrCard {
-        SectionLabel("What we'll set up")
+        SectionLabel(stringResource(R.string.setup_welcome_list_title))
         Spacer(Modifier.height(10.dp))
-        Bullet("Shizuku", "Lets XR Buddy open apps on the glasses and send them touches. Free and open source.")
-        Bullet("Permissions", "Granted in one tap once Shizuku is running.")
-        Bullet("Background", "So Android doesn't stop the session while the phone screen is off.")
+        Bullet(stringResource(R.string.main_chip_shizuku), stringResource(R.string.setup_welcome_bullet_shizuku_desc))
+        Bullet(stringResource(R.string.setup_welcome_bullet_perms_title), stringResource(R.string.setup_welcome_bullet_perms_desc))
+        Bullet(stringResource(R.string.setup_welcome_bullet_bg_title), stringResource(R.string.setup_welcome_bullet_bg_desc))
     }
 }
 
@@ -195,18 +198,17 @@ private fun Bullet(title: String, body: String) {
 private fun InstallStep(installed: Boolean) {
     val context = LocalContext.current
     Heading(
-        "Install Shizuku",
-        "Shizuku gives apps the same rights as a computer connected over adb, without root. XR Buddy uses it to " +
-            "launch apps on the glasses, move the cursor and switch the phone screen off.",
+        stringResource(R.string.setup_step_install),
+        stringResource(R.string.setup_install_body),
     )
-    StatusCard(installed, okText = "Shizuku is installed", waitingText = "Waiting for Shizuku to be installed…")
+    StatusCard(installed, okText = stringResource(R.string.setup_install_ok), waitingText = stringResource(R.string.setup_install_waiting))
     if (!installed) {
         XrCard {
-            Text("Install it from either store, then come back here.", color = Xr.TextMuted, fontSize = 14.sp)
+            Text(stringResource(R.string.setup_install_hint), color = Xr.TextMuted, fontSize = 14.sp)
             Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Google Play", selected = true) { SetupModel.openUrl(context, SetupModel.SHIZUKU_PLAY) }
-                Pill("GitHub releases") { SetupModel.openUrl(context, SetupModel.SHIZUKU_GITHUB) }
+                Pill(stringResource(R.string.setup_install_play), selected = true) { SetupModel.openUrl(context, SetupModel.SHIZUKU_PLAY) }
+                Pill(stringResource(R.string.setup_install_github)) { SetupModel.openUrl(context, SetupModel.SHIZUKU_GITHUB) }
             }
         }
     }
@@ -216,41 +218,40 @@ private fun InstallStep(installed: Boolean) {
 private fun StartStep(running: Boolean) {
     val context = LocalContext.current
     val family = PhoneProfile.family
-    val device = if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet" else "phone"
+    val device = stringResource(if (context.resources.configuration.smallestScreenWidthDp >= 600) R.string.setup_device_tablet else R.string.setup_device_phone)
     val dev = SetupModel.developerOptionsOn(context)
     val wifi = SetupModel.wirelessDebuggingOn(context)
-    Heading("Start Shizuku", "Shizuku starts through Wireless debugging. The phone needs to be on Wi-Fi.")
-    StatusCard(running, okText = "Shizuku is running", waitingText = "Waiting for Shizuku to start…")
+    Heading(stringResource(R.string.setup_step_start), stringResource(R.string.setup_start_body))
+    StatusCard(running, okText = stringResource(R.string.setup_start_ok), waitingText = stringResource(R.string.setup_start_waiting))
     XrCard(padding = 0.dp) {
         Task(
-            1, "Turn on Developer options", dev || running,
+            1, stringResource(R.string.setup_start_step1_title), dev || running,
             when (family) {
-                PhoneProfile.Family.Xiaomi -> "Settings › About $device: tap OS version seven times."
-                PhoneProfile.Family.Samsung -> "Settings › About $device › Software information: tap Build number seven times."
-                else -> "Settings › About $device: tap Build number seven times."
+                PhoneProfile.Family.Xiaomi -> stringResource(R.string.setup_start_step1_xiaomi, device)
+                PhoneProfile.Family.Samsung -> stringResource(R.string.setup_start_step1_samsung, device)
+                else -> stringResource(R.string.setup_start_step1_other, device)
             },
-            "Open About $device",
+            stringResource(R.string.setup_start_step1_btn, device),
         ) { SetupModel.open(context, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
         Divider(Modifier.padding(horizontal = 18.dp))
         Task(
-            2, "Turn on Wireless debugging", wifi || running,
+            2, stringResource(R.string.setup_start_step2_title), wifi || running,
             when (family) {
-                PhoneProfile.Family.Xiaomi -> "Settings › Additional settings › Developer options › Wireless debugging."
-                PhoneProfile.Family.Samsung -> "Settings › Developer options (at the bottom) › Wireless debugging."
-                PhoneProfile.Family.Honor -> "Settings › System & updates › Developer options › Wireless debugging."
-                else -> "Settings › System › Developer options › Wireless debugging."
+                PhoneProfile.Family.Xiaomi -> stringResource(R.string.setup_start_step2_xiaomi)
+                PhoneProfile.Family.Samsung -> stringResource(R.string.setup_start_step2_samsung)
+                PhoneProfile.Family.Honor -> stringResource(R.string.setup_start_step2_honor)
+                else -> stringResource(R.string.setup_start_step2_other)
             },
-            "Open Developer options",
+            stringResource(R.string.setup_start_step2_btn),
         ) { SetupModel.open(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
         Divider(Modifier.padding(horizontal = 18.dp))
         Task(
-            3, "Start Shizuku", running,
-            "The first time, tap Pairing in Shizuku, then in Wireless debugging tap \"Pair device with pairing code\" and " +
-                "type the code into Shizuku's notification. Then tap Start.",
-            "Open Shizuku",
+            3, stringResource(R.string.setup_step_start), running,
+            stringResource(R.string.setup_start_step3_desc),
+            stringResource(R.string.setup_open_shizuku),
         ) { SetupModel.openShizuku(context) }
     }
-    Hint("Shizuku stops when the phone restarts. After a restart, open Shizuku and tap Start again.")
+    Hint(stringResource(R.string.setup_start_restart_hint))
 }
 
 @Composable
@@ -258,16 +259,16 @@ private fun AllowStep(shell: ShellClient.State) {
     val context = LocalContext.current
     val app = XrBuddyApp.from(context)
     val ready = shell is ShellClient.State.Ready
-    Heading("Allow XR Buddy in Shizuku", "Shizuku asks once whether XR Buddy may use it. Choose Allow all the time.")
+    Heading(stringResource(R.string.setup_allow_heading), stringResource(R.string.setup_allow_body))
     StatusCard(
-        ready, okText = "XR Buddy can use Shizuku",
+        ready, okText = stringResource(R.string.setup_allow_ok),
         waitingText = when (shell) {
-            ShellClient.State.Binding -> "Connecting to Shizuku…"
-            is ShellClient.State.Failed -> "Shizuku failed: ${shell.reason}"
-            else -> "Waiting for permission…"
+            ShellClient.State.Binding -> stringResource(R.string.setup_allow_connecting)
+            is ShellClient.State.Failed -> stringResource(R.string.setup_allow_failed, shell.reason)
+            else -> stringResource(R.string.setup_allow_waiting)
         },
     )
-    if (!ready) PrimaryButton("Allow") { app.shell.requestPermission() }
+    if (!ready) PrimaryButton(stringResource(R.string.common_allow)) { app.shell.requestPermission() }
 }
 
 @Composable
@@ -283,13 +284,12 @@ private fun PermissionsStep(ready: Boolean, tick: Int) {
     val missing = SetupModel.items.filter { !SetupModel.isOk(context, it) }
 
     Heading(
-        "Permissions",
-        "Everything else XR Buddy needs. With Shizuku running it can grant all of it for you; whatever doesn't " +
-            "work that way gets a button to the right Android screen.",
+        stringResource(R.string.setup_step_permissions),
+        stringResource(R.string.setup_perms_body),
     )
-    if (missing.isEmpty()) StatusCard(true, okText = "Everything is granted", waitingText = "")
+    if (missing.isEmpty()) StatusCard(true, okText = stringResource(R.string.setup_perms_all_granted), waitingText = "")
     else PrimaryButton(
-        when { busy -> "Granting…"; tried -> "Try again"; else -> "Grant everything" },
+        stringResource(when { busy -> R.string.setup_perms_granting; tried -> R.string.setup_perms_try_again; else -> R.string.setup_perms_grant_all }),
         enabled = ready && !busy,
     ) {
         val service = app.shell.service ?: return@PrimaryButton
@@ -303,7 +303,7 @@ private fun PermissionsStep(ready: Boolean, tick: Int) {
     if (busy) Row(verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(18.dp), color = Xr.Accent, strokeWidth = 2.dp)
         Spacer(Modifier.width(10.dp))
-        Text("Asking Shizuku…", color = Xr.TextDim, fontSize = 13.sp)
+        Text(stringResource(R.string.setup_perms_asking_shizuku), color = Xr.TextDim, fontSize = 13.sp)
     }
 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Xr.Surface)) {
@@ -318,7 +318,7 @@ private fun PermissionsStep(ready: Boolean, tick: Int) {
             }
             if (item == Item.Autostart && !ok && (tried || !ready)) {
                 Row(Modifier.padding(start = 40.dp, bottom = 12.dp)) {
-                    Pill("I've turned it on") { SetupModel.confirmAutostart(context) }
+                    Pill(stringResource(R.string.setup_perms_autostart_confirm)) { SetupModel.confirmAutostart(context) }
                 }
             }
         }
@@ -327,16 +327,14 @@ private fun PermissionsStep(ready: Boolean, tick: Int) {
     // Sideloaded APKs: Android greys out the accessibility switch until restricted settings are allowed.
     if (tried && Item.Keys in missing) {
         XrCard {
-            SectionLabel("Volume keys greyed out?")
+            SectionLabel(stringResource(R.string.setup_perms_keys_greyed_title))
             Spacer(Modifier.height(8.dp))
             Text(
-                "Android blocks accessibility for apps installed from outside the Play Store until you allow it:\n" +
-                    "1. Open App info below.\n2. Tap ⋮ in the top-right corner › Allow restricted settings.\n" +
-                    "3. Come back and tap Open settings next to Volume keys.",
+                stringResource(R.string.setup_perms_keys_greyed_body),
                 color = Xr.TextMuted, fontSize = 14.sp, lineHeight = 20.sp,
             )
             Spacer(Modifier.height(12.dp))
-            Pill("Open App info", selected = true) { SetupModel.open(context, SetupModel.appInfoIntent(context)) }
+            Pill(stringResource(R.string.setup_perms_open_app_info), selected = true) { SetupModel.open(context, SetupModel.appInfoIntent(context)) }
         }
     }
 }
@@ -348,19 +346,17 @@ private fun DoneStep(ready: Boolean, tick: Int) {
     val missing = SetupModel.items.filter { !SetupModel.isOk(context, it) }
     val essentials = ready && SetupModel.isOk(context, Item.Overlay)
     Heading(
-        if (essentials) "You're all set" else "Almost there",
-        if (essentials) "Plug your glasses into the phone. The session starts by itself and Glasses Home appears on them."
-        else "XR Buddy can't start a session until Shizuku is running and it may draw over other apps. You can finish " +
-            "later from Setup & permissions.",
+        stringResource(if (essentials) R.string.setup_done_all_set else R.string.setup_done_almost),
+        stringResource(if (essentials) R.string.setup_done_ready_body else R.string.setup_done_missing_body),
     )
     if (missing.isNotEmpty()) XrCard {
-        SectionLabel("Still missing")
+        SectionLabel(stringResource(R.string.setup_done_still_missing))
         Spacer(Modifier.height(8.dp))
-        missing.forEach { Text("· ${it.title}" + if (it.optional) " (optional)" else "", color = Xr.TextMuted, fontSize = 14.sp) }
+        missing.forEach { Text("· ${it.title(context)}" + if (it.optional) stringResource(R.string.setup_done_optional_paren) else "", color = Xr.TextMuted, fontSize = 14.sp) }
         Spacer(Modifier.height(6.dp))
-        Text("Setup & permissions on the main screen has all of these.", color = Xr.TextDim, fontSize = 13.sp)
+        Text(stringResource(R.string.setup_done_main_hint), color = Xr.TextDim, fontSize = 13.sp)
     }
-    Hint("When Android asks which app should open the glasses, pick XR Buddy and tick Always.")
+    Hint(stringResource(R.string.setup_done_usb_hint))
 }
 
 // ---- pieces -----------------------------------------------------------------------------------------
@@ -397,23 +393,24 @@ private fun Task(n: Int, title: String, done: Boolean, body: String, action: Str
 
 @Composable
 private fun ItemRow(item: Item, ok: Boolean, showManual: Boolean, last: Boolean, onManual: () -> Unit) {
+    val context = LocalContext.current
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             // The dot sits on the title line, not halfway down a two-line description.
             Box(Modifier.align(Alignment.Top).padding(top = 7.dp)) { StatusDot(if (ok) Xr.Good else if (item.optional) Xr.Warn else Xr.Bad) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.title + if (item.optional) "  · optional" else "", color = Xr.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(item.why, color = Xr.TextDim, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(item.title(context) + if (item.optional) stringResource(R.string.setup_done_optional_dot) else "", color = Xr.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(item.why(context), color = Xr.TextDim, fontSize = 13.sp, lineHeight = 18.sp)
                 // Settings opens at the top of Accessibility: say the rest of the way.
                 if (showManual && item == Item.Keys) Text(SetupModel.keysWhere(LocalContext.current), color = Xr.TextDim, fontSize = 13.sp, lineHeight = 18.sp)
                 // The shell can't set MagicOS "App launch": say what to set there.
-                if (showManual && item == Item.Autostart) SetupModel.autostartWhat?.let { Text(it, color = Xr.TextDim, fontSize = 13.sp, lineHeight = 18.sp) }
+                if (showManual && item == Item.Autostart) SetupModel.autostartWhat(context)?.let { Text(it, color = Xr.TextDim, fontSize = 13.sp, lineHeight = 18.sp) }
             }
             if (showManual) {
                 Spacer(Modifier.width(10.dp))
                 Pill(
-                    when (item) { Item.Notifications, Item.Phone -> "Grant"; Item.Overlay -> "Allow"; else -> "Open settings" },
+                    stringResource(when (item) { Item.Notifications, Item.Phone -> R.string.common_grant; Item.Overlay -> R.string.common_allow; else -> R.string.common_open_settings }),
                     selected = true, onClick = onManual,
                 )
             }

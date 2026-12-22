@@ -46,6 +46,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.XrBuddyApp
 import dev.nargarnd.xrbuddy.ui.theme.Xr
 import dev.nargarnd.xrbuddy.ui.theme.XrTheme
@@ -149,12 +151,12 @@ private fun SbsPlayerScreen(sbs: SbsSession) {
                                 is SbsSession.State.Playing -> {
                                     Text(s.title, color = Xr.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        "${clock(s.positionMs)} / ${clock(s.durationMs)}" + if (s.paused) "  ·  paused, tap to play" else "",
+                                        "${clock(s.positionMs)} / ${clock(s.durationMs)}" + if (s.paused) stringResource(R.string.sbs_player_paused_tap) else "",
                                         color = Xr.TextDim, fontSize = 15.sp,
                                     )
                                 }
                                 is SbsSession.State.Preparing -> Text(s.step.replaceFirstChar { it.uppercase() } + "…", color = Xr.TextDim, fontSize = 16.sp)
-                                else -> Text("Loading…", color = Xr.TextDim, fontSize = 16.sp)
+                                else -> Text(stringResource(R.string.sbs_player_loading), color = Xr.TextDim, fontSize = 16.sp)
                             }
                         }
                     }

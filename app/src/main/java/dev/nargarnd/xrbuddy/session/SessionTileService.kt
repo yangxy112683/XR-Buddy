@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.XrBuddyApp
 import dev.nargarnd.xrbuddy.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -55,11 +56,11 @@ class SessionTileService : TileService() {
     private fun render(s: SessionManager.State, locked: Boolean, plugged: Boolean) {
         val tile = qsTile ?: return
         val (state, subtitle) = when (s) {
-            is SessionManager.State.Active -> Tile.STATE_ACTIVE to if (locked) "Locked" else "Tap to lock"
-            is SessionManager.State.Starting -> Tile.STATE_ACTIVE to "Starting…"
-            SessionManager.State.Restoring -> Tile.STATE_INACTIVE to "Stopping…"
-            is SessionManager.State.Error -> Tile.STATE_INACTIVE to if (plugged) "Error · tap to retry" else "Error"
-            SessionManager.State.Idle -> Tile.STATE_INACTIVE to if (plugged) "Tap to start" else "No glasses"
+            is SessionManager.State.Active -> Tile.STATE_ACTIVE to getString(if (locked) R.string.tile_locked else R.string.tile_tap_to_lock)
+            is SessionManager.State.Starting -> Tile.STATE_ACTIVE to getString(R.string.tile_starting)
+            SessionManager.State.Restoring -> Tile.STATE_INACTIVE to getString(R.string.tile_stopping)
+            is SessionManager.State.Error -> Tile.STATE_INACTIVE to getString(if (plugged) R.string.tile_error_retry else R.string.tile_error)
+            SessionManager.State.Idle -> Tile.STATE_INACTIVE to getString(if (plugged) R.string.tile_tap_to_start else R.string.tile_no_glasses)
         }
         tile.state = state
         tile.subtitle = subtitle

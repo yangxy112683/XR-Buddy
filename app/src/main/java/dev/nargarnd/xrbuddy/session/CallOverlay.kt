@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.nargarnd.xrbuddy.R
 
 /**
  * Incoming-call card shown on the glasses display (classic views inside an overlay window, so it
@@ -41,12 +42,12 @@ class CallOverlay(context: Context, display: Display) {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(16), 0, 0)
                 addView(Button(windowContext).apply {
-                    text = "Answer  (hold Vol +)"; setOnClickListener { onAnswer() }
+                    text = windowContext.getString(R.string.session_call_answer); setOnClickListener { onAnswer() }
                     setBackgroundColor(Color.rgb(46, 160, 67)); setTextColor(Color.WHITE)
                 })
                 addView(View(windowContext), LinearLayout.LayoutParams(dp(16), 1))
                 addView(Button(windowContext).apply {
-                    text = "Decline  (hold Vol −)"; setOnClickListener { onReject() }
+                    text = windowContext.getString(R.string.session_call_decline); setOnClickListener { onReject() }
                     setBackgroundColor(Color.rgb(200, 60, 60)); setTextColor(Color.WHITE)
                 })
             })

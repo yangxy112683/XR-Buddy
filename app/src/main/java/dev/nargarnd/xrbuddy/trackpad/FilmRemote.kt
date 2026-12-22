@@ -1,5 +1,8 @@
 package dev.nargarnd.xrbuddy.trackpad
 
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,14 +101,14 @@ internal fun FilmRemote(app: XrBuddyApp) {
     }
     BackHandler { sbs.stop() }
 
-    val volumeReason = if (caps.volume) null else "XR Buddy can't set the volume of ${glasses.marketName.ifEmpty { "these glasses" }}: use their buttons"
+    val volumeReason = if (caps.volume) null else stringResource(R.string.remote_volume_unavailable, glasses.marketName.ifEmpty { stringResource(R.string.common_these_glasses) })
     val pill = when (format) {
-        SbsSession.Format.Immersive -> "AI 3D · ${strength.label}"
-        SbsSession.Format.Auto -> "SBS (auto)"
-        SbsSession.Format.Full -> "Full SBS"
-        SbsSession.Format.Half -> "Half SBS"
-        SbsSession.Format.TopBottom -> "Top-bottom"
-        SbsSession.Format.Mono -> "2D"
+        SbsSession.Format.Immersive -> stringResource(R.string.remote_badge_ai3d, stringResource(strength.labelRes))
+        SbsSession.Format.Auto -> stringResource(R.string.remote_badge_sbs_auto)
+        SbsSession.Format.Full -> stringResource(R.string.remote_badge_sbs_full)
+        SbsSession.Format.Half -> stringResource(R.string.remote_badge_sbs_half)
+        SbsSession.Format.TopBottom -> stringResource(R.string.remote_badge_tb)
+        SbsSession.Format.Mono -> stringResource(R.string.remote_badge_2d)
     }
 
     Box(
@@ -126,7 +129,7 @@ internal fun FilmRemote(app: XrBuddyApp) {
                 Box(
                     Modifier.size(44.dp).clip(CircleShape).background(Xr.SurfaceHi.copy(alpha = 0.9f)).clickable(enabled = canLock) { app.session.lockRequested() },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Lock, "Turn the phone screen off", Modifier.size(22.dp), tint = if (canLock) Xr.TextMuted else Xr.TextFaint) }
+                ) { Icon(Icons.Filled.Lock, stringResource(R.string.remote_turn_screen_off), Modifier.size(22.dp), tint = if (canLock) Xr.TextMuted else Xr.TextFaint) }
             }
 
             // ---- the film: title, timeline, transport, AI 3D strength; panels open over it
@@ -139,7 +142,7 @@ internal fun FilmRemote(app: XrBuddyApp) {
                         )
                         Text(
                             when (val s = state) {
-                                is SbsSession.State.Playing -> if (s.paused) "Paused" else "Playing on the glasses"
+                                is SbsSession.State.Playing -> stringResource(if (s.paused) R.string.sbs_paused else R.string.remote_playing_on_glasses)
                                 is SbsSession.State.Preparing -> s.step.replaceFirstChar { it.uppercase() } + "…"
                                 else -> ""
                             },
@@ -155,18 +158,18 @@ internal fun FilmRemote(app: XrBuddyApp) {
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                        RoundIconButton(Icons.Filled.Replay10, "Back 10 seconds", 64.dp, enabled = playing != null) { sbs.seekBy(-10_000) }
+                        RoundIconButton(Icons.Filled.Replay10, stringResource(R.string.remote_back_10s), 64.dp, enabled = playing != null) { sbs.seekBy(-10_000) }
                         RoundIconButton(
                             if (playing?.paused == false) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            if (playing?.paused == false) "Pause" else "Play", 88.dp, primary = true, enabled = playing != null,
+                            stringResource(if (playing?.paused == false) R.string.sbs_pause else R.string.sbs_play), 88.dp, primary = true, enabled = playing != null,
                         ) { sbs.togglePause() }
-                        RoundIconButton(Icons.Filled.Forward10, "Forward 10 seconds", 64.dp, enabled = playing != null) { sbs.seekBy(10_000) }
+                        RoundIconButton(Icons.Filled.Forward10, stringResource(R.string.remote_forward_10s), 64.dp, enabled = playing != null) { sbs.seekBy(10_000) }
                     }
                     // Strength means something only when the film is turned into 3D.
                     if (format == SbsSession.Format.Immersive) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SectionLabel("AI 3D strength") }
-                            Segmented(SbsSession.Strength.entries.map { it.ordinal to it.label }, selected = strength.ordinal, modifier = Modifier.fillMaxWidth()) { i ->
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SectionLabel(stringResource(R.string.remote_ai3d_strength)) }
+                            Segmented(SbsSession.Strength.entries.map { it.ordinal to stringResource(it.labelRes) }, selected = strength.ordinal, modifier = Modifier.fillMaxWidth()) { i ->
                                 app.setDepthStrength(SbsSession.Strength.entries[i])
                             }
                         }
@@ -178,19 +181,19 @@ internal fun FilmRemote(app: XrBuddyApp) {
                         // The model's own range (15 on the Beast, 8 on the older VITURE models).
                         val max = caps.volumeMax.coerceAtLeast(1)
                         ValueSlider(
-                            "Glasses volume", glasses.volume.coerceIn(0, max).toFloat(), 0f..max.toFloat(), max - 1,
+                            stringResource(R.string.remote_glasses_volume), glasses.volume.coerceIn(0, max).toFloat(), 0f..max.toFloat(), max - 1,
                             valueText = { "${it.toInt()}/$max" },
                         ) { app.glasses.setVolume(it.toInt()) }
                     }
                     Panel.Tracks -> XrCard(Modifier.align(Alignment.BottomCenter), raised = true, padding = 16.dp) {
                         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                             if (tracks.audio.isNotEmpty()) {
-                                SectionLabel("Audio", Modifier.padding(start = 4.dp, bottom = 6.dp))
+                                SectionLabel(stringResource(R.string.remote_section_audio), Modifier.padding(start = 4.dp, bottom = 6.dp))
                                 tracks.audio.forEach { t -> RadioRow(t.label, t.selected) { sbs.selectTrack(C.TRACK_TYPE_AUDIO, t.key) } }
                                 Divider(Modifier.padding(vertical = 8.dp))
                             }
-                            SectionLabel("Subtitles", Modifier.padding(start = 4.dp, bottom = 6.dp))
-                            RadioRow("Off", tracks.textOff) { sbs.selectTrack(C.TRACK_TYPE_TEXT, null) }
+                            SectionLabel(stringResource(R.string.remote_section_subtitles), Modifier.padding(start = 4.dp, bottom = 6.dp))
+                            RadioRow(stringResource(R.string.glasses_dof_off), tracks.textOff) { sbs.selectTrack(C.TRACK_TYPE_TEXT, null) }
                             tracks.text.forEach { t -> RadioRow(t.label, t.selected) { sbs.selectTrack(C.TRACK_TYPE_TEXT, t.key) } }
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
@@ -201,8 +204,8 @@ internal fun FilmRemote(app: XrBuddyApp) {
                             ) {
                                 Icon(Icons.Filled.CreateNewFolder, null, Modifier.size(20.dp), tint = Xr.Accent)
                                 Column {
-                                    Text("Load subtitles from a file", color = Xr.Accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                    Text(".srt, .vtt or .ass, from the phone", color = Xr.TextDim, fontSize = 12.sp)
+                                    Text(stringResource(R.string.remote_load_subtitles), color = Xr.Accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                    Text(stringResource(R.string.remote_load_subtitles_hint), color = Xr.TextDim, fontSize = 12.sp)
                                 }
                             }
                             note?.let { Text(it, color = Xr.Warn, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
@@ -217,23 +220,23 @@ internal fun FilmRemote(app: XrBuddyApp) {
                 // Accent while its panel is open; faint when greyed out (a tap then says why).
                 val volumeOn = panel == Panel.Volume
                 IconSquare(
-                    Icons.AutoMirrored.Filled.VolumeUp, "Glasses volume", size = 56.dp, shape = RoundedCornerShape(16.dp),
+                    Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.remote_glasses_volume), size = 56.dp, shape = RoundedCornerShape(16.dp),
                     tint = when { volumeOn -> Xr.OnAccent; volumeReason == null -> Xr.Text; else -> Xr.TextFaint },
                     background = if (volumeOn) Xr.Accent else Xr.SurfaceHi,
                 ) { if (volumeReason != null) { panel = null; note = volumeReason } else { note = null; panel = if (volumeOn) null else Panel.Volume } }
                 val tracksOn = panel == Panel.Tracks
                 IconSquare(
-                    Icons.Filled.ClosedCaption, "Subtitles and audio", size = 56.dp, shape = RoundedCornerShape(16.dp),
+                    Icons.Filled.ClosedCaption, stringResource(R.string.remote_subtitles_audio_cd), size = 56.dp, shape = RoundedCornerShape(16.dp),
                     tint = when { tracksOn -> Xr.OnAccent; playing != null -> Xr.Text; else -> Xr.TextFaint },
                     background = if (tracksOn) Xr.Accent else Xr.SurfaceHi,
                 ) { if (playing != null) { note = null; panel = if (tracksOn) null else Panel.Tracks } }
-                SecondaryButton("Stop and exit", Icons.Filled.Stop, Modifier.weight(1f)) { sbs.stop() }
+                SecondaryButton(stringResource(R.string.remote_stop_exit), Icons.Filled.Stop, Modifier.weight(1f)) { sbs.stop() }
             }
         }
 
         if (locked) {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                Text("Locked. Hold Volume Down to unlock.", color = Color.DarkGray)
+                Text(stringResource(R.string.common_locked_hint), color = Color.DarkGray)
             }
         }
     }

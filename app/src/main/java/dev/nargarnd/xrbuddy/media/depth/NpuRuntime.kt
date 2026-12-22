@@ -9,6 +9,7 @@ import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
 import dev.nargarnd.xrbuddy.BuildConfig
+import dev.nargarnd.xrbuddy.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -113,18 +114,18 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
     fun download() {
         if (unavailable != null || busy) return
         val folder = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
-            ?: return fail("The phone's storage isn't available right now. Try again in a moment.", "no external files dir")
+            ?: return fail(context.getString(R.string.npu_err_no_storage), "no external files dir")
         if (!enoughSpace()) return
         File(folder, LATEST.fileName).delete() // the download manager would name a second copy "-1"
         val id = runCatching {
             val request = DownloadManager.Request(Uri.parse(LATEST.url))
-                .setTitle("Qualcomm runtime for faster AI 3D")
+                .setTitle(context.getString(R.string.npu_dm_title))
                 .setDescription(LATEST.fileName)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalFilesDir(context, android.os.Environment.DIRECTORY_DOWNLOADS, LATEST.fileName)
             context.getSystemService(DownloadManager::class.java).enqueue(request)
         }.getOrElse {
-            return fail("Android's download manager isn't available. Turn it on in the phone's settings, or download the file in a browser and tap \"I already have the file\".", "enqueue: $it")
+            return fail(context.getString(R.string.npu_err_no_dm), "enqueue: $it")
         }
         prefs.edit().putLong(KEY_DOWNLOAD, id).apply()
         log("NPU: downloading ${LATEST.url} (download $id)")
@@ -158,7 +159,7 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
                 DownloadManager.STATUS_FAILED -> {
                     dm.remove(id)
                     prefs.edit().remove(KEY_DOWNLOAD).apply()
-                    fail("The download failed. Check your connection and tap Download again.", "download $id failed")
+                    fail(context.getString(R.string.npu_err_download_failed), "download $id failed")
                     return
                 }
                 else -> _state.value = State.Downloading(percent)
@@ -187,7 +188,7 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
     private fun enoughSpace(): Boolean {
         val free = context.noBackupFilesDir.usableSpace
         if (free >= SPACE_NEEDED) return true
-        fail("The phone needs about ${SPACE_NEEDED / 1_000_000} MB free to set this up. Free some space and try again.", "only ${free / 1_000_000} MB free")
+        fail(context.getString(R.string.npu_err_low_space, SPACE_NEEDED / 1_000_000), "only ${free / 1_000_000} MB free")
         return false
     }
 
@@ -197,7 +198,7 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
         if (!enoughSpace()) return
         try {
             val copied = runCatching { open().use { input -> incoming.outputStream().use { input.copyTo(it) } } }
-            if (copied.isFailure) return fail("XR Buddy could not read that file. Tap Download to get it.", "reading $label: ${copied.exceptionOrNull()}")
+            if (copied.isFailure) return fail(context.getString(R.string.npu_err_read_failed), "reading $label: ${copied.exceptionOrNull()}")
             installFile(incoming)
         } finally { incoming.delete() }
     }
@@ -207,8 +208,8 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
         val t0 = SystemClock.elapsedRealtime()
         val hash = runCatching { file.inputStream().use(::sha256) }.getOrNull()
         val release = RELEASES.firstOrNull { it.sha256 == hash }
-            ?: return fail("This isn't the file XR Buddy needs. Tap Download to get it.", "${file.name}: SHA-256 $hash is not a known release")
-        val hex = hexagon ?: return fail("This phone's NPU isn't supported.", "no Hexagon version for ${Build.SOC_MODEL}")
+            ?: return fail(context.getString(R.string.npu_err_wrong_file), "${file.name}: SHA-256 $hash is not a known release")
+        val hex = hexagon ?: return fail(context.getString(R.string.npu_err_unsupported), "no Hexagon version for ${Build.SOC_MODEL}")
         val target = versionDir(release.version)
         val tmp = File(root, "${release.version}.tmp")
         val unpacked = runCatching {
@@ -226,8 +227,8 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
         unpacked.exceptionOrNull()?.let { e ->
             tmp.deleteRecursively()
             return fail(
-                if (e is MissingLibrary) "This Qualcomm file has no runtime for this phone's chip (Hexagon v$hex), so AI 3D stays on the GPU."
-                else "XR Buddy could not unpack the file; the phone may be short of space. Free some space and try again.",
+                if (e is MissingLibrary) context.getString(R.string.npu_err_missing_lib, hex)
+                else context.getString(R.string.npu_err_unpack_failed),
                 "unpacking ${release.version}: $e",
             )
         }
@@ -241,14 +242,14 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
             cacheDir.deleteRecursively()
             prefs.edit().let { e -> DepthEngine.Profile.entries.forEach { e.remove(compiledKey(it)) }; e.apply() }
             for (profile in DepthEngine.Profile.entries) {
-                _state.value = State.Preparing("Preparing AI 3D for your phone (about 10 s)…")
+                _state.value = State.Preparing(context.getString(R.string.npu_preparing_step))
                 // The last such line before a stop or a hang says which model it was.
                 log("NPU: compiling and testing the ${profile.name} model for Hexagon v$hex")
                 val result = runCatching { DepthEngine.prepareNpu(context, profile, this, test = true, log = log) }
                 val err = result.exceptionOrNull() ?: result.getOrNull()?.takeIf { !it.ok }?.let { IllegalStateException(it.detail) }
                 if (err != null) {
                     target.deleteRecursively(); cacheDir.deleteRecursively()
-                    return fail("XR Buddy couldn't prepare the NPU on this phone, so AI 3D stays on the GPU.", "${profile.name}: ${err.message ?: err.toString()}")
+                    return fail(context.getString(R.string.npu_err_compile_failed), "${profile.name}: ${err.message ?: err.toString()}")
                 }
                 result.getOrNull()?.detail?.let { log("NPU: ${profile.name}: $it") }
             }
@@ -432,6 +433,12 @@ class NpuRuntime(private val context: Context, private val log: (String) -> Unit
         fun unavailableReason(manufacturer: String, model: String): String? = when {
             !manufacturer.equals("QTI", ignoreCase = true) -> "Needs a phone with a Qualcomm Snapdragon chip"
             hexagonFor(manufacturer, model) == null -> "Needs a Snapdragon 8 Gen 1 or newer (this phone: $model)"
+            else -> null
+        }
+
+        fun unavailableReason(context: Context, manufacturer: String, model: String): String? = when {
+            !manufacturer.equals("QTI", ignoreCase = true) -> context.getString(R.string.npu_unavail_not_snapdragon)
+            hexagonFor(manufacturer, model) == null -> context.getString(R.string.npu_unavail_old_snapdragon, model)
             else -> null
         }
 

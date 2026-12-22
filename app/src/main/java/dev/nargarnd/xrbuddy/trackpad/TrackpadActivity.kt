@@ -1,5 +1,8 @@
 package dev.nargarnd.xrbuddy.trackpad
 
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
+
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -195,9 +198,9 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                     Box(Modifier.size(72.dp).clip(CircleShape).background(Color.Transparent), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(8.dp).background(Xr.Text.copy(alpha = 0.35f), CircleShape))
                     }
-                    Text(if (active) "Trackpad" else "No session", color = Xr.Text.copy(alpha = 0.35f), fontSize = 13.sp, letterSpacing = 0.08.em)
+                    Text(stringResource(if (active) R.string.trackpad_title else R.string.trackpad_no_session), color = Xr.Text.copy(alpha = 0.35f), fontSize = 13.sp, letterSpacing = 0.08.em)
                     Text(
-                        if (active) "tap · hold to drag · 2 fingers scroll" else "Start it from the XR Buddy main screen",
+                        stringResource(if (active) R.string.trackpad_gesture_hint else R.string.trackpad_start_from_main),
                         color = Xr.Text.copy(alpha = 0.35f), fontSize = 13.sp,
                     )
                 }
@@ -212,7 +215,7 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                         StatusDot(if (active) Xr.Good else Xr.TextDim)
                         val dof = dofName(glasses.dof)
                         Text(
-                            if (session is SessionManager.State.Active) mode.label + (if (dof.isNotEmpty()) " · $dof" else "") else "Idle",
+                            if (session is SessionManager.State.Active) stringResource(mode.labelRes) + (if (dof.isNotEmpty()) " · $dof" else "") else stringResource(R.string.main_state_idle),
                             color = Xr.TextMuted, fontSize = 13.sp,
                         )
                     }
@@ -220,7 +223,7 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                     Box(
                         Modifier.size(44.dp).clip(CircleShape).background(Xr.SurfaceHi.copy(alpha = 0.9f)).clickable(enabled = active) { app.session.lockRequested() },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Filled.Lock, "Lock phone screen", Modifier.size(22.dp), tint = if (active) Xr.TextMuted else Xr.TextFaint) }
+                    ) { Icon(Icons.Filled.Lock, stringResource(R.string.trackpad_lock_phone), Modifier.size(22.dp), tint = if (active) Xr.TextMuted else Xr.TextFaint) }
                 }
                 // What the glasses show: opened by the Mode button, closed by a pick or the button.
                 if (showModes && active) {
@@ -229,7 +232,7 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                             .clip(RoundedCornerShape(20.dp)).background(Xr.SurfaceHi).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        SectionLabel("Glasses show")
+                        SectionLabel(stringResource(R.string.trackpad_glasses_show))
                         // Modes these glasses can't show are greyed; tapping one says why.
                         val caps by app.glasses.capabilities.collectAsStateWithLifecycle()
                         val glassesDisplay by app.displays.display.collectAsStateWithLifecycle()
@@ -249,7 +252,7 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        m.short, color = if (selected) Xr.OnAccent else Xr.TextMuted, fontSize = 14.sp,
+                                        stringResource(m.shortRes), color = if (selected) Xr.OnAccent else Xr.TextMuted, fontSize = 14.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                         // Five to a row: "3D Game" may need two lines.
                                         maxLines = 2, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -268,10 +271,10 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             ) {
                 // Standard / Wide / 3D / HUD: one choice; the session restarts as needed.
-                ModeButton(mode.label, open = showModes, enabled = active) { showModes = !showModes }
-                QuietTool(Icons.Filled.Keyboard, "Type text", enabled = active) { showTyping = true }
-                QuietTool(Icons.Filled.Visibility, "Glasses controls") { showGlasses = true }
-                QuietTool(Icons.Filled.Tune, "XR Buddy app") { onOpenSettings() }
+                ModeButton(stringResource(mode.labelRes), open = showModes, enabled = active) { showModes = !showModes }
+                QuietTool(Icons.Filled.Keyboard, stringResource(R.string.trackpad_type_text), enabled = active) { showTyping = true }
+                QuietTool(Icons.Filled.Visibility, stringResource(R.string.trackpad_glasses_controls)) { showGlasses = true }
+                QuietTool(Icons.Filled.Tune, stringResource(R.string.trackpad_app)) { onOpenSettings() }
             }
 
             // ---- three big navigation circles
@@ -279,15 +282,15 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
                 Modifier.fillMaxWidth().padding(bottom = 28.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
             ) {
-                NavCircle(Icons.AutoMirrored.Filled.ArrowBack, "Back", enabled = active) { pointer?.key(KeyEvent.KEYCODE_BACK) }
-                NavCircle(Icons.Filled.Home, "Glasses Home", primary = true, enabled = active) { app.session.goHome() }
-                NavCircle(Icons.Filled.Apps, "Running apps", enabled = active) { app.session.showRecents() }
+                NavCircle(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back), enabled = active) { pointer?.key(KeyEvent.KEYCODE_BACK) }
+                NavCircle(Icons.Filled.Home, stringResource(R.string.trackpad_glasses_home), primary = true, enabled = active) { app.session.goHome() }
+                NavCircle(Icons.Filled.Apps, stringResource(R.string.trackpad_running_apps), enabled = active) { app.session.showRecents() }
             }
         }
 
         if (locked) {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                Text("Locked. Hold Volume Down to unlock.", color = Color.DarkGray)
+                Text(stringResource(R.string.common_locked_hint), color = Color.DarkGray)
             }
         }
     }
@@ -300,19 +303,19 @@ private fun TrackpadScreen(app: XrBuddyApp, onOpenSettings: () -> Unit) {
         var text by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showTyping = false },
-            title = { Text("Type on the glasses") },
+            title = { Text(stringResource(R.string.trackpad_type_title)) },
             text = {
                 OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Text goes to the focused field") })
+                    placeholder = { Text(stringResource(R.string.trackpad_type_placeholder)) })
             },
             confirmButton = {
-                TextButton(onClick = { pointer?.typeText(text); text = "" }) { Text("Send") }
+                TextButton(onClick = { pointer?.typeText(text); text = "" }) { Text(stringResource(R.string.trackpad_send)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { pointer?.key(KeyEvent.KEYCODE_ENTER) }) { Text("Enter") }
-                    TextButton(onClick = { pointer?.key(KeyEvent.KEYCODE_DEL) }) { Text("Backspace") }
-                    TextButton(onClick = { showTyping = false }) { Text("Close") }
+                    TextButton(onClick = { pointer?.key(KeyEvent.KEYCODE_ENTER) }) { Text(stringResource(R.string.trackpad_enter)) }
+                    TextButton(onClick = { pointer?.key(KeyEvent.KEYCODE_DEL) }) { Text(stringResource(R.string.trackpad_backspace)) }
+                    TextButton(onClick = { showTyping = false }) { Text(stringResource(R.string.common_close)) }
                 }
             },
         )
@@ -337,12 +340,12 @@ private fun ModeButton(label: String, open: Boolean, enabled: Boolean, onClick: 
     Box(
         Modifier.height(44.dp).clip(RoundedCornerShape(12.dp))
             .background(if (open && enabled) Xr.Accent else if (enabled) Xr.AccentSoft else Color.Transparent)
-            .clickable(enabled = enabled, onClickLabel = "Choose what the glasses show", onClick = onClick)
+            .clickable(enabled = enabled, onClickLabel = stringResource(R.string.trackpad_choose_mode_cd), onClick = onClick)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "Mode: $label",
+            stringResource(R.string.trackpad_mode_chip, label),
             color = when { !enabled -> Xr.TextFaint; open -> Xr.OnAccent; else -> Xr.Accent },
             fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.02.em,
         )

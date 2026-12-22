@@ -1,5 +1,8 @@
 package dev.nargarnd.xrbuddy.ui
 
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -53,55 +56,55 @@ internal fun SetupScreen(onBack: () -> Unit, onWizard: () -> Unit) {
     val phoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { app.session.calls.start() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SubScreenHeader("Setup & permissions", onBack)
+        SubScreenHeader(stringResource(R.string.setup_title), onBack)
         XrCard {
-            Text("New phone, or something stopped working? The guided setup walks through Shizuku and grants every permission in one tap.", color = Xr.TextMuted, fontSize = 14.sp)
+            Text(stringResource(R.string.setup_wizard_intro), color = Xr.TextMuted, fontSize = 14.sp)
             Spacer(Modifier.height(12.dp))
-            Pill("Run guided setup", selected = true, onClick = onWizard)
+            Pill(stringResource(R.string.setup_run_wizard), selected = true, onClick = onWizard)
         }
 
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Xr.Surface)) {
             SetupItem(
-                "Shizuku service", setup.shizuku,
+                stringResource(R.string.setup_shizuku_service), setup.shizuku,
                 detail = when (val s = shellState) {
-                    ShellClient.State.Unavailable -> "Not running. Start it from the Shizuku app (Wireless debugging)."
-                    ShellClient.State.NeedsPermission -> "Running; XR Buddy needs permission."
-                    ShellClient.State.Binding -> "Binding…"
-                    is ShellClient.State.Ready -> "Ready · uid ${s.uid}"
-                    is ShellClient.State.Failed -> "Failed: ${s.reason}"
+                    ShellClient.State.Unavailable -> stringResource(R.string.setup_shizuku_unavailable)
+                    ShellClient.State.NeedsPermission -> stringResource(R.string.setup_shizuku_needs_perm)
+                    ShellClient.State.Binding -> stringResource(R.string.setup_shizuku_binding)
+                    is ShellClient.State.Ready -> stringResource(R.string.setup_shizuku_ready, s.uid)
+                    is ShellClient.State.Failed -> stringResource(R.string.setup_shizuku_failed, s.reason)
                 },
-                action = when (shellState) { ShellClient.State.NeedsPermission -> "Grant"; else -> "Refresh" },
+                action = stringResource(when (shellState) { ShellClient.State.NeedsPermission -> R.string.common_grant; else -> R.string.common_refresh }),
             ) { if (shellState == ShellClient.State.NeedsPermission) app.shell.requestPermission() else app.shell.refresh() }
-            SetupItem("Draw over other apps", setup.overlay, detail = "Cursor on the glasses, lock screen blocker.", action = "Allow") {
+            SetupItem(stringResource(R.string.setup_overlay_title), setup.overlay, detail = stringResource(R.string.setup_overlay_detail), action = stringResource(R.string.common_allow)) {
                 context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
             }
-            SetupItem("Notifications", setup.notifications, detail = "Session notification with Lock and Stop.", action = "Grant") {
+            SetupItem(stringResource(R.string.setup_notifications_title), setup.notifications, detail = stringResource(R.string.setup_notifications_detail), action = stringResource(R.string.common_grant)) {
                 notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             val keysListed = KeyAccessibilityService.isListed(context)
             val keysConnected by KeyAccessibilityService.connected.collectAsStateWithLifecycle()
             SetupItem(
-                "Volume keys while locked", setup.keys && keysConnected,
+                stringResource(R.string.setup_keys_title), setup.keys && keysConnected,
                 detail = when {
-                    setup.keys && keysConnected -> "Accessibility service: hold Volume Down to unlock."
-                    keysListed -> "Enabled but not running (Android stops it when the app updates). XR Buddy re-enables it through Shizuku when a session starts; or toggle it off and on in Accessibility settings. ${SetupModel.keysWhere(context)}"
-                    KeyAccessibilityService.wasEnabledOnce(context) -> "Dropped by Android after a force-stop (swiping the app away does that on HyperOS). XR Buddy re-adds it through Shizuku when a session starts; or enable it again here. ${SetupModel.keysWhere(context)}"
-                    else -> "Accessibility service: hold Volume Down to unlock. ${SetupModel.keysWhere(context)} Greyed out? Sideloaded apps need App info › ⋮ › Allow restricted settings first."
+                    setup.keys && keysConnected -> stringResource(R.string.setup_keys_ok)
+                    keysListed -> stringResource(R.string.setup_keys_listed_not_running, SetupModel.keysWhere(context))
+                    KeyAccessibilityService.wasEnabledOnce(context) -> stringResource(R.string.setup_keys_dropped, SetupModel.keysWhere(context))
+                    else -> stringResource(R.string.setup_keys_disabled, SetupModel.keysWhere(context))
                 },
-                action = "Open settings",
+                action = stringResource(R.string.common_open_settings),
             ) {
                 SetupModel.manualIntent(context, SetupModel.Item.Keys)?.let { context.startActivity(it) }
             }
-            SetupItem("Answer calls while locked", setup.phone, detail = "Phone permission: hold Volume Up to answer.", action = "Grant", divider = false) {
+            SetupItem(stringResource(R.string.setup_phone_title), setup.phone, detail = stringResource(R.string.setup_phone_detail), action = stringResource(R.string.common_grant), divider = false) {
                 phoneLauncher.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ANSWER_PHONE_CALLS))
             }
         }
 
         XrCard {
-            SectionLabel("Glasses display")
+            SectionLabel(stringResource(R.string.settings_section_glasses_display))
             Spacer(Modifier.height(8.dp))
             Text(
-                display?.let { "Display ${it.displayId} · ${it.productName.ifEmpty { it.name }} · ${it.width} × ${it.height}" } ?: "No external display. Plug in the glasses.",
+                display?.let { stringResource(R.string.setup_display_connected, it.displayId, it.productName.ifEmpty { it.name }, it.width, it.height) } ?: stringResource(R.string.setup_display_none),
                 color = Xr.TextMuted, fontSize = 14.sp,
             )
         }
@@ -110,8 +113,8 @@ internal fun SetupScreen(onBack: () -> Unit, onWizard: () -> Unit) {
             SectionLabel("Shizuku")
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Refresh") { app.shell.refresh() }
-                Pill("Open Shizuku") {
+                Pill(stringResource(R.string.common_refresh)) { app.shell.refresh() }
+                Pill(stringResource(R.string.setup_open_shizuku)) {
                     val i = context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
                     if (i != null) context.startActivity(i) else app.log.log("Shizuku app not installed")
                 }
@@ -119,7 +122,7 @@ internal fun SetupScreen(onBack: () -> Unit, onWizard: () -> Unit) {
         }
 
         Text(
-            "When Android asks which app should open the VITURE glasses, pick XR Buddy and tick Always.",
+            stringResource(R.string.setup_usb_always_hint),
             color = Xr.TextDim, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
