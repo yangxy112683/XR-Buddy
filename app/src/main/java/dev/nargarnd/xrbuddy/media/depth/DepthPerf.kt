@@ -1,6 +1,7 @@
 package dev.nargarnd.xrbuddy.media.depth
 
 import android.content.Context
+import dev.nargarnd.xrbuddy.R
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,10 +46,14 @@ object DepthPerf {
     }
 
     /** Why live 3D with [profile] is off on this phone; null when it runs (or hasn't been measured yet). */
-    fun tooSlow(profile: DepthEngine.Profile): String? {
+    fun tooSlow(profile: DepthEngine.Profile): String? = tooSlow(null, profile)
+
+    fun tooSlow(context: Context?, profile: DepthEngine.Profile): String? {
         val m = _measures.value[profile] ?: return null
         // The NPU counts as an accelerator like the GPU.
         val accelerated = m.accelerator.contains("GPU", ignoreCase = true) || m.accelerator.contains("NPU", ignoreCase = true)
-        return if (!accelerated && m.ms > CPU_LIMIT_MS) "This phone can't run the depth model on its GPU (${m.ms} ms per map on the CPU)" else null
+        if (accelerated || m.ms <= CPU_LIMIT_MS) return null
+        return context?.getString(R.string.sbs_depth_too_slow, m.ms)
+            ?: "This phone can't run the depth model on its GPU (${m.ms} ms per map on the CPU)"
     }
 }

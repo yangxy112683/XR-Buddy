@@ -16,6 +16,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.nargarnd.xrbuddy.R
 
 /**
  * "Running on the glasses" as an overlay window on the glasses display. Unlike the panel inside
@@ -67,7 +68,7 @@ class RunningAppsOverlay(
             setOnClickListener { onDismiss() }
         }
         val title = TextView(windowContext).apply {
-            text = if (cards.isEmpty()) "Nothing running on the glasses" else "Running on the glasses"
+            text = windowContext.getString(if (cards.isEmpty()) R.string.session_running_empty else R.string.session_running_title)
             textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         }
         backdrop.addView(title)
@@ -83,9 +84,9 @@ class RunningAppsOverlay(
         backdrop.addView(View(windowContext), LinearLayout.LayoutParams(1, dp(24)))
 
         val actions = LinearLayout(windowContext).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        actions.addView(button("Glasses Home", Color.rgb(46, 92, 140)) { onHome() })
+        actions.addView(button(windowContext.getString(R.string.trackpad_glasses_home), Color.rgb(46, 92, 140)) { onHome() })
         actions.addView(View(windowContext), LinearLayout.LayoutParams(dp(16), 1))
-        actions.addView(button("Close", Color.rgb(60, 70, 80)) { onDismiss() })
+        actions.addView(button(windowContext.getString(R.string.common_close), Color.rgb(60, 70, 80)) { onDismiss() })
         backdrop.addView(actions)
 
         val params = WindowManager.LayoutParams(
@@ -126,7 +127,7 @@ class RunningAppsOverlay(
                 text = label; textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10)); maxLines = 1
             })
-            addView(small("Close app", Color.rgb(150, 50, 50)) { onClose(t) },
+            addView(small(windowContext.getString(R.string.session_running_close_app), Color.rgb(150, 50, 50)) { onClose(t) },
                 LinearLayout.LayoutParams(dp(CARD_WIDTH_DP - 32), ViewGroup.LayoutParams.WRAP_CONTENT))
         }
     }

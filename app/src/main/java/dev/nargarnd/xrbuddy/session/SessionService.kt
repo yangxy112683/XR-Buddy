@@ -42,6 +42,11 @@ class SessionService : Service() {
             ACTION_UNLOCK -> app.session.lock.unlock("notification")
             ACTION_CANVAS_STANDARD -> app.glasses.setCanvas(Canvas.Standard)
             ACTION_RECENTER -> { app.log.log("Recenter (notification)"); app.glasses.recenter() }
+            ACTION_REFRESH_NOTIFICATION -> {
+                getSystemService(NotificationManager::class.java).createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
+                )
+            }
         }
         startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         if (lockJob == null) {
@@ -80,7 +85,7 @@ class SessionService : Service() {
             .setContentText(
                 when {
                     !active -> getString(R.string.notification_text_standby)
-                    locked -> "Phone locked. Hold Volume Down to unlock."
+                    locked -> getString(R.string.notification_text_locked)
                     else -> getString(R.string.notification_text)
                 },
             )
@@ -110,5 +115,6 @@ class SessionService : Service() {
         const val ACTION_UNLOCK = "dev.nargarnd.xrbuddy.action.UNLOCK"
         const val ACTION_CANVAS_STANDARD = "dev.nargarnd.xrbuddy.action.CANVAS_STANDARD"
         const val ACTION_RECENTER = "dev.nargarnd.xrbuddy.action.RECENTER"
+        const val ACTION_REFRESH_NOTIFICATION = "dev.nargarnd.xrbuddy.action.REFRESH_NOTIFICATION"
     }
 }
