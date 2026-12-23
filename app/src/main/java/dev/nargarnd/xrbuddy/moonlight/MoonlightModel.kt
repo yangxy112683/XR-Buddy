@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.moonlight
 
+import dev.nargarnd.xrbuddy.R
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -178,7 +180,7 @@ class MoonlightModel(private val context: Context, private val scope: CoroutineS
     /** Pairs with [pc]: shows a PIN to type on the host and waits for it (the host decides when). */
     fun pair(pc: Pc) {
         val b = binder ?: return
-        if (!pc.online) { _state.update { it.copy(message = "${pc.name} is offline") }; return }
+        if (!pc.online) { _state.update { it.copy(message = context.getString(R.string.moonlight_pc_offline, pc.name)) }; return }
         val pin = PairingManager.generatePinString()
         _state.update { it.copy(pairing = Pairing(pc.name, pin, waiting = true), message = null) }
         thread(name = "moonlight-pair", isDaemon = true) {
@@ -193,14 +195,14 @@ class MoonlightModel(private val context: Context, private val scope: CoroutineS
                             b.invalidateStateForComputer(pc.uuid)
                             null
                         }
-                        PairingManager.PairState.PIN_WRONG -> "Wrong PIN. Try again."
-                        PairingManager.PairState.ALREADY_IN_PROGRESS -> "Another device is pairing with ${pc.name}."
-                        else -> if (pc.runningGameId != 0) "Can't pair while a game is running on ${pc.name}." else "Pairing with ${pc.name} failed."
+                        PairingManager.PairState.PIN_WRONG -> context.getString(R.string.moonlight_err_pin_wrong)
+                        PairingManager.PairState.ALREADY_IN_PROGRESS -> context.getString(R.string.moonlight_err_pair_in_progress, pc.name)
+                        else -> if (pc.runningGameId != 0) context.getString(R.string.moonlight_err_pair_game_running, pc.name) else context.getString(R.string.moonlight_err_pair_failed_pc, pc.name)
                     }
                 }
             } catch (e: Exception) {
                 log("Moonlight: pairing with ${pc.name} failed: $e")
-                e.message ?: "Pairing failed"
+                e.message ?: context.getString(R.string.moonlight_err_pair_failed)
             }
             log("Moonlight: pairing with ${pc.name}: ${message ?: "paired"}")
             _state.update { it.copy(pairing = null, message = message) }
@@ -212,21 +214,21 @@ class MoonlightModel(private val context: Context, private val scope: CoroutineS
 
     fun wake(pc: Pc) {
         thread(name = "moonlight-wol", isDaemon = true) {
-            val msg = runCatching { WakeOnLanSender.sendWolPacket(pc.details); "Wake-up sent to ${pc.name}" }
-                .getOrElse { "Couldn't wake ${pc.name}: ${it.message}" }
+            val msg = runCatching { WakeOnLanSender.sendWolPacket(pc.details); context.getString(R.string.moonlight_wol_sent, pc.name) }
+                .getOrElse { context.getString(R.string.moonlight_wol_failed, pc.name, it.message ?: "") }
             _state.update { it.copy(message = msg) }
         }
     }
 
     /** Quits whatever runs on [pc], then [then] (on the main thread) if it worked. */
     fun quit(pc: Pc, then: (() -> Unit)? = null) {
-        val name = _state.value.running?.appName ?: "the game"
+        val name = _state.value.running?.appName ?: context.getString(R.string.moonlight_the_game)
         scope.launch {
             val msg = withContext(Dispatchers.IO) {
-                runCatching { if (http(pc.details).quitApp()) null else "Couldn't quit $name" }
-                    .getOrElse { e -> if ((e as? com.limelight.nvstream.http.HostHttpResponseException)?.errorCode == 599) "$name was started by another device; quit it there." else e.message ?: "Couldn't quit $name" }
+                runCatching { if (http(pc.details).quitApp()) null else context.getString(R.string.moonlight_quit_failed, name) }
+                    .getOrElse { e -> if ((e as? com.limelight.nvstream.http.HostHttpResponseException)?.errorCode == 599) context.getString(R.string.moonlight_quit_other_device, name) else e.message ?: context.getString(R.string.moonlight_quit_failed, name) }
             }
-            _state.update { it.copy(message = msg ?: "Quit $name") }
+            _state.update { it.copy(message = msg ?: context.getString(R.string.moonlight_quit_ok, name)) }
             binder?.invalidateStateForComputer(pc.uuid)
             if (msg == null) then?.invoke()
         }

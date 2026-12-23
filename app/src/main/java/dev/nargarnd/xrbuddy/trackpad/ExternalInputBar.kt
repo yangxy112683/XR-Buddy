@@ -10,7 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.XrBuddyApp
+import dev.nargarnd.xrbuddy.input.why
 import dev.nargarnd.xrbuddy.input.KeyRouting
 import dev.nargarnd.xrbuddy.ui.theme.Pill
 import dev.nargarnd.xrbuddy.ui.theme.Xr
@@ -23,13 +27,14 @@ import dev.nargarnd.xrbuddy.ui.theme.XrType
  */
 @Composable
 internal fun ExternalInputBar(app: XrBuddyApp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val s by app.session.input.state.collectAsStateWithLifecycle()
     if (!s.session || s.devices == 0) return
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // One line: the reason, when there is one, goes under it.
-        Pill(if (s.on) "Mouse and keyboard: glasses" else "Mouse and keyboard: phone", selected = s.on) { app.session.input.toggle("trackpad screen") }
+        Pill(stringResource(if (s.on) R.string.ext_input_pill_glasses else R.string.ext_input_pill_phone), selected = s.on) { app.session.input.toggle("trackpad screen") }
         Text(
-            s.why ?: "${KeyRouting.SHORTCUT} on the keyboard does the same",
+            s.why(context) ?: stringResource(R.string.ext_input_shortcut_hint, KeyRouting.SHORTCUT),
             color = Xr.TextDim, fontSize = XrType.Caption, textAlign = TextAlign.Center,
         )
     }

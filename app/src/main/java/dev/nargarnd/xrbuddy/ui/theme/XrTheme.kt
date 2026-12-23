@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.ui.theme
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Apps
@@ -744,7 +746,7 @@ fun LaunchRow(
 fun SubScreenHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Back", Modifier.size(24.dp).rotate(180f), tint = Xr.TextMuted)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.trackpad_action_back), Modifier.size(24.dp).rotate(180f), tint = Xr.TextMuted)
         }
         Spacer(Modifier.width(4.dp))
         Text(title, color = Xr.Text, fontSize = XrType.TitleSmall, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em)
@@ -785,9 +787,9 @@ fun TourSpotlight(target: androidx.compose.ui.geometry.Rect?, text: String, step
                 ) {
                     Text(text, Modifier.padding(end = 10.dp), color = Xr.Text, fontSize = XrType.Body, lineHeight = 21.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$step of $steps", Modifier.weight(1f), color = Xr.TextDim, fontSize = XrType.Caption)
-                        QuietButton("Skip tour", onClick = onSkip)
-                        QuietButton(if (step >= steps) "Done" else "Next", color = Xr.Accent, onClick = onNext)
+                        Text(stringResource(R.string.tour_step_of, step, steps), Modifier.weight(1f), color = Xr.TextDim, fontSize = XrType.Caption)
+                        QuietButton(stringResource(R.string.tour_skip), onClick = onSkip)
+                        QuietButton(stringResource(if (step >= steps) R.string.running_apps_done else R.string.tour_next), color = Xr.Accent, onClick = onNext)
                     }
                 }
                 TourArrow(up = true)

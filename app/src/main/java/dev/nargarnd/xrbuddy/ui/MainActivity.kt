@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.ui
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.hardware.usb.UsbDevice
@@ -303,7 +305,7 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
                     ?: lastName.takeIf { connected }
                     ?: glasses.marketName.ifEmpty { null }?.takeIf { connected }
                     ?: display?.name
-                    ?: if (connected) "Glasses" else "No glasses",
+                    ?: stringResource(if (connected) R.string.main_glasses else R.string.main_no_glasses),
                 color = Xr.TextDim, fontSize = XrType.Small,
             )
         }
@@ -311,15 +313,15 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
         // ---- an external display the app doesn't know: glasses, or a monitor / TV to leave alone?
         unknownDisplay?.let { d ->
             XrCard(raised = true, radius = 24.dp, padding = 22.dp) {
-                SectionLabel("New display")
+                SectionLabel(stringResource(R.string.main_new_display))
                 Spacer(Modifier.height(10.dp))
                 Text("${d.productName.ifEmpty { d.name }} · ${d.width} × ${d.height}", color = Xr.Text, fontSize = XrType.BodyLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text("Are these XR glasses? XR Buddy only takes over displays you say are glasses.", color = Xr.TextMuted, fontSize = XrType.Body)
+                Text(stringResource(R.string.main_new_display_body), color = Xr.TextMuted, fontSize = XrType.Body)
                 Spacer(Modifier.height(14.dp))
-                PrimaryButton("Use as XR glasses") { app.glassesStore.accept(d.key) }
+                PrimaryButton(stringResource(R.string.main_use_as_glasses)) { app.glassesStore.accept(d.key) }
                 Spacer(Modifier.height(4.dp))
-                QuietButton("Not glasses", Modifier.fillMaxWidth()) { app.glassesStore.reject(d.key) }
+                QuietButton(stringResource(R.string.main_not_glasses), Modifier.fillMaxWidth()) { app.glassesStore.reject(d.key) }
             }
         }
 
@@ -328,21 +330,21 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
         val stream by dev.nargarnd.xrbuddy.moonlight.MoonlightScreens.stream.collectAsStateWithLifecycle()
         val windows by app.session.space.windows.chips.collectAsStateWithLifecycle()
         // Read from the flows above, so that it changes with them.
-        val onGlasses = remember(sbsNow, stream, windows, session) { onGlassesNow(app) }
+        val onGlasses = onGlassesNowLocalized(LocalContext.current, app, sbsNow, stream, windows.size, session)
 
         // ---- hero card
         XrCard(Modifier.tourAnchor("main.session"), raised = true, radius = 24.dp, padding = 22.dp) {
-            SectionLabel("Session")
+            SectionLabel(stringResource(R.string.main_session))
             Spacer(Modifier.height(12.dp))
             val restarting by app.session.restarting.collectAsStateWithLifecycle()
             // One word through a restart (#173), not Restoring, Idle and Starting in two seconds.
-            val (word, color) = if (restarting && session !is SessionManager.State.Active && session !is SessionManager.State.Error) "Restarting" to Xr.Warn
+            val (word, color) = if (restarting && session !is SessionManager.State.Active && session !is SessionManager.State.Error) stringResource(R.string.main_state_restarting) to Xr.Warn
             else when (val s = session) {
-                SessionManager.State.Idle -> "Idle" to Xr.TextDim
-                is SessionManager.State.Starting -> "Starting" to Xr.Warn
-                is SessionManager.State.Active -> "Active" to Xr.Good
-                SessionManager.State.Restoring -> "Restoring" to Xr.Warn
-                is SessionManager.State.Error -> "Error" to Xr.Bad
+                SessionManager.State.Idle -> stringResource(R.string.main_state_idle) to Xr.TextDim
+                is SessionManager.State.Starting -> stringResource(R.string.main_state_starting) to Xr.Warn
+                is SessionManager.State.Active -> stringResource(R.string.main_state_active) to Xr.Good
+                SessionManager.State.Restoring -> stringResource(R.string.main_state_restoring) to Xr.Warn
+                is SessionManager.State.Error -> stringResource(R.string.main_state_error) to Xr.Bad
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatusDot(color, size = 12.dp, halo = true)
@@ -356,8 +358,8 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
                     is SessionManager.State.Error -> s.message
                     else -> display?.let { d ->
                         val hz = runCatching { context.getSystemService(DisplayManager::class.java).getDisplay(d.displayId)?.refreshRate }.getOrNull()
-                        "Glasses connected · ${d.width} × ${d.height}" + (hz?.let { " · ${it.toInt()} Hz" } ?: "")
-                    } ?: if (app.session.hasPendingRestore) "Plug in the glasses · display settings pending restore" else "Plug in the glasses to start"
+                        if (hz != null) stringResource(R.string.main_connected_line_hz, d.width, d.height, hz.toInt()) else stringResource(R.string.main_connected_line, d.width, d.height)
+                    } ?: stringResource(if (app.session.hasPendingRestore) R.string.main_pending_restore else R.string.main_plug_to_start)
                 },
                 color = if (session is SessionManager.State.Error) Xr.Bad else Xr.TextMuted, fontSize = XrType.Body,
             )
@@ -366,7 +368,7 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     buildAnnotatedString {
-                        append("On the glasses: ")
+                        append(stringResource(R.string.main_on_glasses_prefix))
                         withStyle(SpanStyle(color = Xr.Text, fontWeight = FontWeight.Bold)) { append(what) }
                     },
                     color = Xr.TextMuted, fontSize = XrType.Body,
@@ -375,7 +377,7 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
             // What the glasses show, changed here too (#144): the same control as the trackpad's Mode panel.
             if (session is SessionManager.State.Active) {
                 Spacer(Modifier.height(14.dp))
-                SectionLabel("Glasses show")
+                SectionLabel(stringResource(R.string.main_glasses_show))
                 Spacer(Modifier.height(8.dp))
                 DisplayModeSelector(app)
             }
@@ -388,7 +390,7 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
                         // Shizuku stops at each restart of the phone: the chip users see most.
                         val shizukuApp = remember { context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE) }
                         val stopped = shellState == ShellClient.State.Unavailable && shizukuApp != null
-                        StatusChip(if (stopped) "Shizuku stopped · Start it" else "Shizuku", false, if (stopped) "Open the Shizuku app" else "Fix Shizuku") {
+                        StatusChip(if (stopped) stringResource(R.string.main_shizuku_stopped) else "Shizuku", false, stringResource(if (stopped) R.string.main_shizuku_open_cd else R.string.main_shizuku_fix_cd)) {
                             when {
                                 stopped -> context.startActivity(shizukuApp)
                                 shellState == ShellClient.State.NeedsPermission -> app.shell.requestPermission()
@@ -397,10 +399,10 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
                         }
                     }
                     // The system page where each is given, as the Setup page's own buttons open.
-                    if (!setup.overlay) StatusChip("Overlay", false, "Allow drawing over other apps") {
+                    if (!setup.overlay) StatusChip(stringResource(R.string.main_chip_overlay), false, stringResource(R.string.main_chip_overlay_cd)) {
                         SetupModel.manualIntent(context, SetupModel.Item.Overlay)?.let { context.startActivity(it) }
                     }
-                    if (!setup.keys) StatusChip("Volume keys", false, "Open the accessibility settings") {
+                    if (!setup.keys) StatusChip(stringResource(R.string.main_chip_volume_keys), false, stringResource(R.string.main_chip_volume_keys_cd)) {
                         SetupModel.manualIntent(context, SetupModel.Item.Keys)?.let { context.startActivity(it) }
                     }
                 }
@@ -409,18 +411,18 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
             when (session) {
                 // The trackpad's screen is the film's or the space's remote while they run: say which (#145).
                 is SessionManager.State.Active -> PrimaryButton(
-                    onGlasses?.button ?: "Open trackpad", Icons.Filled.TouchApp,
+                    onGlasses?.button ?: stringResource(R.string.main_open_trackpad), Icons.Filled.TouchApp,
                 ) { app.session.openTrackpad() }
-                is SessionManager.State.Starting, SessionManager.State.Restoring -> PrimaryButton("Working…", enabled = false) {}
-                else -> PrimaryButton(if (display != null) "Start session" else "Plug in the glasses", enabled = display != null && heldBy == null) { app.session.requestStart() }
+                is SessionManager.State.Starting, SessionManager.State.Restoring -> PrimaryButton(stringResource(R.string.main_working), enabled = false) {}
+                else -> PrimaryButton(stringResource(if (display != null) R.string.main_start_session else R.string.main_plug_glasses), enabled = display != null && heldBy == null) { app.session.requestStart() }
             }
             if (heldBy != null && session !is SessionManager.State.Active) {
                 Spacer(Modifier.height(6.dp))
-                Text("The glasses are in use by $heldBy. Stop its session there to start here.", color = Xr.TextMuted, fontSize = XrType.Body)
+                Text(stringResource(R.string.main_held_by, heldBy), color = Xr.TextMuted, fontSize = XrType.Body)
             }
             if (session is SessionManager.State.Active || session is SessionManager.State.Error) {
                 Spacer(Modifier.height(4.dp))
-                QuietButton("Stop session", Modifier.fillMaxWidth()) { app.session.requestStop() }
+                QuietButton(stringResource(R.string.main_stop_session), Modifier.fillMaxWidth()) { app.session.requestStop() }
             }
         }
 
@@ -428,23 +430,23 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
         val sbsState = sbsNow
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionTile(
-                Icons.Filled.PlayCircle, "Play a video",
+                Icons.Filled.PlayCircle, stringResource(R.string.main_play_video),
                 when (sbsState) {
-                    is dev.nargarnd.xrbuddy.media.SbsSession.State.Playing -> "Playing"
-                    is dev.nargarnd.xrbuddy.media.SbsSession.State.Preparing -> "Starting…"
-                    else -> "3D films, or make one 3D"
+                    is dev.nargarnd.xrbuddy.media.SbsSession.State.Playing -> stringResource(R.string.main_video_playing)
+                    is dev.nargarnd.xrbuddy.media.SbsSession.State.Preparing -> stringResource(R.string.main_video_starting)
+                    else -> stringResource(R.string.main_video_subtitle)
                 },
                 Modifier.weight(1f).tourAnchor("main.video"),
             ) { onOpen(Screen.Sbs) }
             ActionTile(
-                Icons.Filled.Videocam, "Camera peek",
+                Icons.Filled.Videocam, stringResource(R.string.main_camera_peek),
                 when {
-                    cameraOn && cameraWaiting -> "Accept the USB dialog · tap to cancel"
-                    cameraOn && cameraSize == PeekLayout.Size.Small -> "Small · tap for full view"
-                    cameraOn -> "Full view · tap to close"
-                    !caps.camera -> "Not on these glasses"
-                    session is SessionManager.State.Active -> "See the room"
-                    else -> "Needs a session"
+                    cameraOn && cameraWaiting -> stringResource(R.string.main_camera_usb)
+                    cameraOn && cameraSize == PeekLayout.Size.Small -> stringResource(R.string.main_camera_small)
+                    cameraOn -> stringResource(R.string.main_camera_full)
+                    !caps.camera -> stringResource(R.string.main_camera_not_on)
+                    session is SessionManager.State.Active -> stringResource(R.string.main_camera_see_room)
+                    else -> stringResource(R.string.main_camera_needs_session)
                 },
                 Modifier.weight(1f).tourAnchor("main.camera"), enabled = session is SessionManager.State.Active && caps.camera, selected = cameraOn,
             ) { app.session.stepCamera() }
@@ -453,17 +455,17 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
         // ---- glasses card
         XrCard(Modifier.tourAnchor("main.glasses"), padding = 18.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Glasses", Modifier.weight(1f), color = Xr.Text, fontSize = XrType.Body, fontWeight = FontWeight.Bold)
-                QuietButton("All controls ›", color = Xr.Accent) { showGlasses = true }
+                Text(stringResource(R.string.main_glasses), Modifier.weight(1f), color = Xr.Text, fontSize = XrType.Body, fontWeight = FontWeight.Bold)
+                QuietButton(stringResource(R.string.main_all_controls), color = Xr.Accent) { showGlasses = true }
             }
             Spacer(Modifier.height(10.dp))
             // Display-only glasses: the presets and brightness are greyed (their own buttons do that).
-            val controlReason = if (caps.dof || caps.brightness) null else "Use the buttons on ${glasses.marketName.ifEmpty { "the glasses" }}"
+            val controlReason = if (caps.dof || caps.brightness) null else stringResource(R.string.main_use_buttons_on, glasses.marketName.ifEmpty { stringResource(R.string.session_glasses_fallback) })
             AvailableWhen(controlReason) { PresetChips(app.glasses, app.presets) }
             Spacer(Modifier.height(14.dp))
             AvailableWhen(if (caps.brightness) null else controlReason, showReason = false) {
                 ValueSlider(
-                    "Brightness", glasses.brightness.toFloat(), 0f..Viture.BEAST_BRIGHTNESS_MAX.toFloat(), Viture.BEAST_BRIGHTNESS_MAX - 1,
+                    stringResource(R.string.main_brightness), glasses.brightness.toFloat(), 0f..Viture.BEAST_BRIGHTNESS_MAX.toFloat(), Viture.BEAST_BRIGHTNESS_MAX - 1,
                     { v -> if (glasses.brightness < 0) "—" else "${v.toInt()} / ${Viture.BEAST_BRIGHTNESS_MAX}" },
                 ) { app.glasses.setBrightness(it.toInt()) }
             }
@@ -471,10 +473,10 @@ private fun HomeScreen(onOpen: (Screen) -> Unit) {
 
         // ---- rows
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Xr.Surface)) {
-            ChevronRow("Settings") { onOpen(Screen.Settings) }
+            ChevronRow(stringResource(R.string.settings_title)) { onOpen(Screen.Settings) }
             ChevronRow(
-                "Setup & permissions",
-                trailing = if (setup.missing == 0) "All good" else "${setup.missing} to fix",
+                stringResource(R.string.main_setup_permissions),
+                trailing = if (setup.missing == 0) stringResource(R.string.main_all_good) else stringResource(R.string.main_to_fix, setup.missing),
                 trailingColor = if (setup.missing == 0) Xr.Good else Xr.Warn,
                 divider = false,
             ) { onOpen(Screen.Setup) }

@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.tour
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -111,7 +113,7 @@ fun TourHost(state: TourState?, enabled: Boolean, modifier: Modifier = Modifier,
                 BackHandler { skip() }
                 TourSpotlight(
                     target = target.translate(-host.left, -host.top),
-                    text = step.text,
+                    text = tourStepText(step),
                     step = shown.indexOf(step.id) + 1, steps = shown.size - 1 + pending.size,
                     onNext = { app.tours.markSeen(listOf(step.id)) },
                     onSkip = skip,
@@ -123,3 +125,39 @@ fun TourHost(state: TourState?, enabled: Boolean, modifier: Modifier = Modifier,
 
 private const val SETTLE_MS = 700L
 private const val SCROLL_MS = 300L
+
+
+@Composable
+private fun tourStepText(step: TourStep): String = when (step.id) {
+    "main.session" -> stringResource(R.string.tour_main_session)
+    "main.video" -> stringResource(R.string.tour_main_video)
+    "main.camera" -> stringResource(R.string.tour_main_camera)
+    "main.glasses" -> stringResource(R.string.tour_main_glasses)
+    "trackpad.surface" -> stringResource(R.string.tour_trackpad_surface)
+    "trackpad.lock" -> stringResource(R.string.tour_trackpad_lock)
+    "trackpad.mode" -> stringResource(R.string.tour_trackpad_mode)
+    "trackpad.type" -> stringResource(R.string.tour_trackpad_type)
+    "trackpad.glasses" -> stringResource(R.string.tour_trackpad_glasses)
+    "trackpad.app" -> stringResource(R.string.tour_trackpad_app)
+    "trackpad.nav" -> stringResource(R.string.tour_trackpad_nav)
+    "space.windows" -> stringResource(R.string.tour_space_windows)
+    "space.surface" -> stringResource(R.string.tour_space_surface)
+    "space.recenter" -> stringResource(R.string.tour_space_recenter)
+    "space.settings" -> stringResource(R.string.tour_space_settings)
+    "space.lock" -> stringResource(R.string.tour_space_lock)
+    "space.exit" -> stringResource(R.string.tour_space_exit)
+    "film.volume" -> stringResource(R.string.tour_film_volume)
+    "film.tracks" -> stringResource(R.string.tour_film_tracks)
+    "film.lock" -> stringResource(R.string.tour_film_lock)
+    "film.play" -> stringResource(R.string.tour_film_play)
+    "sbs.video" -> stringResource(R.string.tour_sbs_video)
+    "sbs.format" -> stringResource(R.string.tour_sbs_format)
+    "setup.items" -> stringResource(R.string.tour_setup_items)
+    "settings.tour" -> stringResource(R.string.tour_settings_tour)
+    "diagnostics.report" -> stringResource(R.string.tour_diagnostics_report)
+    "settings_display.density" -> stringResource(R.string.tour_settings_display_density)
+    "settings_sound.link" -> stringResource(R.string.tour_settings_sound_link)
+    "space_settings.calibrate" -> stringResource(R.string.tour_space_settings_calibrate)
+    "advanced.card" -> stringResource(R.string.tour_advanced_card)
+    else -> step.text
+}

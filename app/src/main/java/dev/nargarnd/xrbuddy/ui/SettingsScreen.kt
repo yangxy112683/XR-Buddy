@@ -1,6 +1,8 @@
 package dev.nargarnd.xrbuddy.ui
 
+import android.app.LocaleManager
 import android.content.ComponentName
+import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nargarnd.xrbuddy.XrBuddyApp
@@ -38,6 +42,7 @@ import dev.nargarnd.xrbuddy.home.AppCatalog
 import dev.nargarnd.xrbuddy.home.AppEntry
 import dev.nargarnd.xrbuddy.ui.theme.ChevronRow
 import dev.nargarnd.xrbuddy.ui.theme.Divider
+import dev.nargarnd.xrbuddy.ui.theme.SectionLabel
 import dev.nargarnd.xrbuddy.ui.theme.Segmented
 import dev.nargarnd.xrbuddy.ui.theme.SubScreenHeader
 import dev.nargarnd.xrbuddy.ui.theme.ToggleRow
@@ -59,11 +64,42 @@ private val DENSITIES = listOf(200, 240, 280, 320)
 /** Settings ("Calm cockpit" A): one row a subsection, A to Z, then Advanced ([SETTINGS_SECTIONS]). */
 @Composable
 internal fun SettingsScreen(onBack: () -> Unit, onOpen: (Screen) -> Unit) {
-    SettingsPage("Settings", onBack) {
+    val context = LocalContext.current
+    SettingsPage(stringResource(R.string.settings_title), onBack) {
+        XrCard {
+            SectionLabel(stringResource(R.string.settings_section_language))
+            Spacer(Modifier.height(10.dp))
+            val localeManager = remember(context) { context.getSystemService(LocaleManager::class.java) }
+            val currentTag = remember(context.resources.configuration.locales) {
+                val locales = localeManager.applicationLocales
+                if (locales.isEmpty) "" else locales[0].toLanguageTag()
+            }
+            val selectedLang = when {
+                currentTag.isEmpty() -> 0
+                currentTag.startsWith("zh", ignoreCase = true) -> 1
+                else -> 2
+            }
+            Segmented(
+                listOf(
+                    0 to stringResource(R.string.settings_language_system),
+                    1 to stringResource(R.string.settings_language_zh_cn),
+                    2 to stringResource(R.string.settings_language_en),
+                ),
+                selected = selectedLang,
+            ) { pick ->
+                val target = when (pick) {
+                    1 -> LocaleList.forLanguageTags("zh-CN")
+                    2 -> LocaleList.forLanguageTags("en")
+                    else -> LocaleList.getEmptyLocaleList()
+                }
+                localeManager.applicationLocales = target
+            }
+            Text(stringResource(R.string.settings_language_caption), color = Xr.TextDim, fontSize = XrType.Caption, modifier = Modifier.padding(top = 6.dp))
+        }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Xr.Surface)) {
             SETTINGS_SECTIONS.forEachIndexed { i, s ->
                 Box(if (s.screen == Screen.SettingsTour) Modifier.tourAnchor("settings.tour") else Modifier) {
-                    ChevronRow(s.title, trailing = s.inside, divider = i < SETTINGS_SECTIONS.lastIndex) { onOpen(s.screen) }
+                    ChevronRow(stringResource(s.titleRes), trailing = stringResource(s.insideRes), divider = i < SETTINGS_SECTIONS.lastIndex) { onOpen(s.screen) }
                 }
             }
         }
@@ -83,7 +119,7 @@ private fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable
 @Composable
 internal fun Settings3DScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
-    SettingsPage("3D", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_3d), onBack) {
         XrCard {
             DepthControls(app)
             Divider()
@@ -98,11 +134,11 @@ internal fun CameraSettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
     val settings by app.session.settings.collectAsStateWithLifecycle()
     val caps by app.glasses.capabilities.collectAsStateWithLifecycle()
-    SettingsPage("Camera", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_camera), onBack) {
         XrCard {
             // The Beast's camera lowers its frame rate to expose longer, even in a lit room (#53).
-            AvailableWhen(if (caps.camera) null else "These glasses have no camera XR Buddy can show") {
-                ToggleRow("Smoother camera", settings.cameraSmooth, caption = "30 frames a second in room light, not 17; the picture has a little more grain") { v ->
+            AvailableWhen(if (caps.camera) null else stringResource(R.string.settings_no_camera)) {
+                ToggleRow(stringResource(R.string.settings_smoother_camera), settings.cameraSmooth, caption = stringResource(R.string.settings_smoother_camera_caption)) { v ->
                     app.session.updateSettings { it.copy(cameraSmooth = v) }
                 }
             }
@@ -116,31 +152,31 @@ internal fun DisplaySettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
     val settings by app.session.settings.collectAsStateWithLifecycle()
     val caps by app.glasses.capabilities.collectAsStateWithLifecycle()
-    SettingsPage("Display", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_display), onBack) {
         XrCard {
-            AvailableWhen(if (caps.refresh120) null else "The refresh rate is set on these glasses themselves") {
-                ToggleRow("120 Hz", settings.refresh120, caption = "Standard mode only; the glasses blink for a few seconds, the session resumes by itself") { v -> app.session.setRefresh120(v) }
+            AvailableWhen(if (caps.refresh120) null else stringResource(R.string.settings_refresh_120_unavailable)) {
+                ToggleRow(stringResource(R.string.settings_refresh_120), settings.refresh120, caption = stringResource(R.string.settings_refresh_120_caption)) { v -> app.session.setRefresh120(v) }
             }
             Divider()
             // Android 17 keeps its own value whatever is set; the switch then shows that value.
             val letterboxForced by app.session.letterboxForced.collectAsStateWithLifecycle()
-            AvailableWhen(if (letterboxForced != null) "Android sets this itself on this phone" else null) {
-                ToggleRow("Letterbox portrait-only apps", letterboxForced ?: settings.display.ignoreOrientation, caption = "Applied on the next session start") { v ->
+            AvailableWhen(if (letterboxForced != null) stringResource(R.string.settings_letterbox_android) else null) {
+                ToggleRow(stringResource(R.string.settings_letterbox), letterboxForced ?: settings.display.ignoreOrientation, caption = stringResource(R.string.settings_letterbox_caption)) { v ->
                     app.session.updateSettings { it.copy(display = it.display.copy(ignoreOrientation = v)) }
                 }
             }
             Divider()
             Column(Modifier.tourAnchor("settings_display.density")) {
-                ValueRow("Density", "${settings.display.density} dpi", mono = true)
+                ValueRow(stringResource(R.string.settings_density), stringResource(R.string.settings_density_value, settings.display.density), mono = true)
                 Segmented(
                     DENSITIES.map { it to "$it" }, selected = settings.display.density,
                     modifier = Modifier.padding(bottom = 10.dp),
                 ) { d -> app.session.updateSettings { it.copy(display = it.display.copy(density = d)) } }
             }
             Divider()
-            ToggleRow("Dim the phone screen", settings.dimTrackpad, caption = "Saves battery; the glasses are the screen") { v -> app.session.updateSettings { it.copy(dimTrackpad = v) } }
+            ToggleRow(stringResource(R.string.settings_dim_phone), settings.dimTrackpad, caption = stringResource(R.string.settings_dim_phone_caption)) { v -> app.session.updateSettings { it.copy(dimTrackpad = v) } }
             Divider()
-            ToggleRow("Draw cursor on the glasses", settings.drawCursor, caption = "Needs a session restart") { v -> app.session.updateSettings { it.copy(drawCursor = v) } }
+            ToggleRow(stringResource(R.string.settings_draw_cursor), settings.drawCursor, caption = stringResource(R.string.settings_draw_cursor_caption)) { v -> app.session.updateSettings { it.copy(drawCursor = v) } }
         }
     }
 }
@@ -149,7 +185,7 @@ internal fun DisplaySettingsScreen(onBack: () -> Unit) {
 @Composable
 internal fun HudSettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
-    SettingsPage("HUD", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_hud), onBack) {
         XrCard { HudControls(app) }
     }
 }
@@ -162,14 +198,14 @@ internal fun SessionSettingsScreen(onBack: () -> Unit) {
     val settings by app.session.settings.collectAsStateWithLifecycle()
     val caps by app.glasses.capabilities.collectAsStateWithLifecycle()
     var pickApp by remember { mutableStateOf(false) }
-    SettingsPage("Session", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_session), onBack) {
         XrCard {
-            ToggleRow("Start when the glasses connect", settings.autoStart) { v -> app.session.updateSettings { it.copy(autoStart = v) } }
+            ToggleRow(stringResource(R.string.settings_auto_start), settings.autoStart) { v -> app.session.updateSettings { it.copy(autoStart = v) } }
             Divider()
-            ToggleRow("Open the trackpad on start", settings.openTrackpadOnStart) { v -> app.session.updateSettings { it.copy(openTrackpadOnStart = v) } }
+            ToggleRow(stringResource(R.string.settings_open_trackpad_on_start), settings.openTrackpadOnStart) { v -> app.session.updateSettings { it.copy(openTrackpadOnStart = v) } }
             Divider()
-            AvailableWhen(if (caps.dof) null else "Needs glasses XR Buddy can control (VITURE)") {
-                ToggleRow("Head tracking on start", settings.applyGlassesMode, caption = "Each session starts in your display mode, with the screen anchored and centred where you look") { v -> app.session.updateSettings { it.copy(applyGlassesMode = v) } }
+            AvailableWhen(if (caps.dof) null else stringResource(R.string.settings_needs_viture)) {
+                ToggleRow(stringResource(R.string.settings_head_tracking_start), settings.applyGlassesMode, caption = stringResource(R.string.settings_head_tracking_start_caption)) { v -> app.session.updateSettings { it.copy(applyGlassesMode = v) } }
             }
             Divider()
             val launchLabel = remember(settings.launchOnConnect) {
@@ -177,7 +213,7 @@ internal fun SessionSettingsScreen(onBack: () -> Unit) {
                     ComponentName.unflattenFromString(flat)?.let { c -> runCatching { context.packageManager.getActivityInfo(c, 0).loadLabel(context.packageManager).toString() }.getOrNull() }
                 }
             }
-            ValueRow("Open on connect", launchLabel ?: "Nothing", onClick = { pickApp = true })
+            ValueRow(stringResource(R.string.settings_open_on_connect), launchLabel ?: stringResource(R.string.common_nothing), onClick = { pickApp = true })
         }
     }
 
@@ -185,11 +221,11 @@ internal fun SessionSettingsScreen(onBack: () -> Unit) {
         val apps by produceState<List<AppEntry>>(emptyList()) { value = withContext(Dispatchers.IO) { AppCatalog.load(context) } }
         AlertDialog(
             onDismissRequest = { pickApp = false },
-            title = { Text("Open on connect") },
+            title = { Text(stringResource(R.string.settings_open_on_connect)) },
             text = {
                 LazyColumn(Modifier.height(400.dp)) {
                     item {
-                        Text("Nothing", Modifier.fillMaxWidth().padding(vertical = 12.dp).clickable(role = Role.Button) {
+                        Text(stringResource(R.string.common_nothing), Modifier.fillMaxWidth().padding(vertical = 12.dp).clickable(role = Role.Button) {
                             app.session.updateSettings { it.copy(launchOnConnect = null) }; pickApp = false
                         })
                     }
@@ -200,7 +236,7 @@ internal fun SessionSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { pickApp = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { pickApp = false }) { Text(stringResource(R.string.common_close)) } },
         )
     }
 }
@@ -210,13 +246,13 @@ internal fun SessionSettingsScreen(onBack: () -> Unit) {
 internal fun SoundSettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
     val settings by app.session.settings.collectAsStateWithLifecycle()
-    SettingsPage("Sound", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_sound), onBack) {
         XrCard(Modifier.tourAnchor("settings_sound.link")) {
             // The Beast's USB audio crackles on some phones, its DisplayPort audio doesn't.
             val displayAudio by app.session.audio.displayAudio.collectAsStateWithLifecycle()
             val glassesDisplay by app.displays.display.collectAsStateWithLifecycle()
-            AvailableWhen(if (displayAudio != null || glassesDisplay == null) null else "No sound over the display link with this phone and glasses") {
-                ToggleRow("Sound through the display link", settings.displayAudio, caption = "Media plays on the glasses' DisplayPort audio during a session, not their USB audio") { v ->
+            AvailableWhen(if (displayAudio != null || glassesDisplay == null) null else stringResource(R.string.settings_display_audio_unavailable)) {
+                ToggleRow(stringResource(R.string.settings_display_audio), settings.displayAudio, caption = stringResource(R.string.settings_display_audio_caption)) { v ->
                     app.session.updateSettings { it.copy(displayAudio = v) }
                 }
             }
@@ -229,14 +265,14 @@ internal fun SoundSettingsScreen(onBack: () -> Unit) {
 internal fun TrackpadSettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
     val settings by app.session.settings.collectAsStateWithLifecycle()
-    SettingsPage("Trackpad", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_trackpad), onBack) {
         XrCard {
-            ValueSlider("Pointer speed", settings.pointerSpeed, 0.5f..2f, 14, { "%.1f×".format(it) }) { v -> app.session.updateSettings { it.copy(pointerSpeed = v) } }
+            ValueSlider(stringResource(R.string.settings_pointer_speed), settings.pointerSpeed, 0.5f..2f, 14, { "%.1f×".format(it) }) { v -> app.session.updateSettings { it.copy(pointerSpeed = v) } }
             Spacer(Modifier.height(8.dp))
-            ValueSlider("Scroll speed", settings.scrollSpeed, 0.5f..2f, 14, { "%.1f×".format(it) }) { v -> app.session.updateSettings { it.copy(scrollSpeed = v) } }
+            ValueSlider(stringResource(R.string.settings_scroll_speed), settings.scrollSpeed, 0.5f..2f, 14, { "%.1f×".format(it) }) { v -> app.session.updateSettings { it.copy(scrollSpeed = v) } }
             Spacer(Modifier.height(8.dp))
             // An external mouse moves the same pointer, at a speed of its own; its wheel uses the scroll speed.
-            ValueSlider("Mouse speed", settings.mouseSpeed, 0.5f..2f, 14, { "%.1f×".format(it) }) { v -> app.session.updateSettings { it.copy(mouseSpeed = v) } }
+            ValueSlider(stringResource(R.string.settings_mouse_speed), settings.mouseSpeed, 0.5f..2f, 14, { "%.1f×".format(it) }) { v -> app.session.updateSettings { it.copy(mouseSpeed = v) } }
         }
     }
 }
@@ -246,34 +282,34 @@ internal fun TrackpadSettingsScreen(onBack: () -> Unit) {
 internal fun AdvancedSettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
     val settings by app.session.settings.collectAsStateWithLifecycle()
-    SettingsPage("Advanced", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_advanced), onBack) {
         XrCard(Modifier.tourAnchor("advanced.card")) {
             // The USB link and SDK log are VITURE's.
-            val vitureOnly = if (app.viture != null) null else "VITURE glasses only"
+            val vitureOnly = if (app.viture != null) null else stringResource(R.string.settings_viture_only)
             AvailableWhen(vitureOnly) { Column {
             // The selector under a row says its value: the row does not say it again (#154).
-            ValueRow("Glasses USB link", "")
+            ValueRow(stringResource(R.string.settings_usb_link), "")
             Segmented(
-                SessionManager.LinkPolicy.entries.map { it.ordinal to when (it) { SessionManager.LinkPolicy.OnDemand -> "On demand"; SessionManager.LinkPolicy.DuringSession -> "In session"; SessionManager.LinkPolicy.Always -> "Always" } },
+                SessionManager.LinkPolicy.entries.map { it.ordinal to stringResource(when (it) { SessionManager.LinkPolicy.OnDemand -> R.string.settings_usb_on_demand; SessionManager.LinkPolicy.DuringSession -> R.string.settings_usb_in_session; SessionManager.LinkPolicy.Always -> R.string.settings_usb_always }) },
                 selected = settings.linkPolicy.ordinal,
             ) { i -> app.session.updateSettings { it.copy(linkPolicy = SessionManager.LinkPolicy.entries[i]) } }
             Text(
-                "Button changes and the wear sensor only reach the app while the link is held.",
+                stringResource(R.string.settings_usb_caption),
                 color = Xr.TextDim, fontSize = XrType.Caption, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
             )
             Divider()
-            ValueRow("Glasses SDK log", "")
+            ValueRow(stringResource(R.string.settings_sdk_log), "")
             Segmented(
-                listOf(0 to "Off", 1 to "Errors", 2 to "Info", 3 to "Debug"),
+                listOf(0 to stringResource(R.string.settings_log_off), 1 to stringResource(R.string.settings_log_errors), 2 to stringResource(R.string.settings_log_info), 3 to stringResource(R.string.settings_log_debug)),
                 selected = settings.sdkLogLevel,
                 modifier = Modifier.padding(bottom = 10.dp),
             ) { v -> app.session.updateSettings { it.copy(sdkLogLevel = v) } }
             } }
             Divider()
-            ValueRow("Glasses picture", "")
+            ValueRow(stringResource(R.string.settings_glasses_picture), "")
             // Up to Android 16 apps run on the glasses display itself; the work display there was only
             // tried through diag `workdisplay:on`, never tested as a setting.
-            AvailableWhen(if (android.os.Build.VERSION.SDK_INT >= 37) null else "Android 17 and later") {
+            AvailableWhen(if (android.os.Build.VERSION.SDK_INT >= 37) null else stringResource(R.string.settings_android_17_only)) {
                 Column {
                     Segmented(
                         PicturePath.entries.map { it.ordinal to pictureLabel(it) },
@@ -292,18 +328,20 @@ internal fun AdvancedSettingsScreen(onBack: () -> Unit) {
 }
 
 /** The label of a [PicturePath] in Settings. */
-private fun pictureLabel(path: PicturePath) = when (path) {
-    PicturePath.Auto -> "Auto"
-    PicturePath.Composed -> "Work display"
-    PicturePath.Mirror -> "Mirror"
-}
+@Composable
+private fun pictureLabel(path: PicturePath) = stringResource(when (path) {
+    PicturePath.Auto -> R.string.settings_picture_auto
+    PicturePath.Composed -> R.string.settings_picture_composed
+    PicturePath.Mirror -> R.string.settings_picture_mirror
+})
 
 /** What a [PicturePath] does, under the choice. */
-private fun pictureCaption(path: PicturePath) = when (path) {
-    PicturePath.Auto -> "Apps on the glasses display where the phone allows it, else on the work display shown as a mirror."
-    PicturePath.Composed -> "Apps on a work display drawn onto the glasses: one frame more latency (about 9 ms at 120 Hz). Use it if the mirror shows something wrong."
-    PicturePath.Mirror -> "Apps always on the work display, shown as a mirror of its windows: one frame less latency for every app. Falls back to the work display where the phone refuses."
-}
+@Composable
+private fun pictureCaption(path: PicturePath) = stringResource(when (path) {
+    PicturePath.Auto -> R.string.settings_picture_auto_caption
+    PicturePath.Composed -> R.string.settings_picture_composed_caption
+    PicturePath.Mirror -> R.string.settings_picture_mirror_caption
+})
 
 /** Settings › App tour (#122): stop the tours that are left, or show all of them again. */
 @Composable
@@ -311,29 +349,29 @@ internal fun TourSettingsScreen(onBack: () -> Unit) {
     val app = XrBuddyApp.from(LocalContext.current)
     val tours by app.tours.state.collectAsStateWithLifecycle()
     val steps = remember { Tours.all.flatMap { it.ids } }
-    SettingsPage("App tour", onBack) {
+    SettingsPage(stringResource(R.string.settings_nav_tour), onBack) {
         XrCard {
             Text(
-                "Popups that point at a screen's controls, the first time the screen opens.",
+                stringResource(R.string.settings_tour_desc),
                 color = Xr.TextMuted, fontSize = XrType.Body,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (tours.skipAll) "The tours are off." else "${steps.count { it in tours.seen }} of ${steps.size} popups seen.",
+                if (tours.skipAll) stringResource(R.string.settings_tour_off) else stringResource(R.string.settings_tour_seen, steps.count { it in tours.seen }, steps.size),
                 color = Xr.TextDim, fontSize = XrType.Small,
             )
         }
         XrCard {
-            Text("Skip all remaining tours", color = Xr.Text, fontSize = XrType.Body)
-            Text("No popup shows again, also after an update, nor the card on Glasses Home.", color = Xr.TextDim, fontSize = XrType.Caption, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
-            Pill(if (tours.skipAll) "Skipped" else "Skip all", selected = !tours.skipAll) { if (!tours.skipAll) app.tours.skipAll() }
+            Text(stringResource(R.string.settings_tour_skip_title), color = Xr.Text, fontSize = XrType.Body)
+            Text(stringResource(R.string.settings_tour_skip_caption), color = Xr.TextDim, fontSize = XrType.Caption, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+            Pill(stringResource(if (tours.skipAll) R.string.settings_tour_skipped else R.string.settings_tour_skip_all), selected = !tours.skipAll) { if (!tours.skipAll) app.tours.skipAll() }
             Divider(Modifier.padding(vertical = 14.dp))
-            Text("Reset all tours", color = Xr.Text, fontSize = XrType.Body)
+            Text(stringResource(R.string.settings_tour_reset_title), color = Xr.Text, fontSize = XrType.Body)
             Text(
-                "Every popup shows again, the card on Glasses Home, and the unlock explanation before the next lock.",
+                stringResource(R.string.settings_tour_reset_caption),
                 color = Xr.TextDim, fontSize = XrType.Caption, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
             )
-            Pill("Reset all", selected = true) { app.tours.resetAll() }
+            Pill(stringResource(R.string.settings_tour_reset_all), selected = true) { app.tours.resetAll() }
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.nargarnd.xrbuddy.session
 
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.ui.theme.glassesViewWidth
 import dev.nargarnd.xrbuddy.ui.theme.Xr
 import androidx.compose.ui.graphics.toArgb
@@ -80,7 +81,7 @@ class RunningAppsOverlay(
             setOnClickListener { onDismiss() }
         }
         val title = TextView(windowContext).apply {
-            text = if (cards.isEmpty()) "Nothing running on the glasses" else "Running on the glasses"
+            text = windowContext.getString(if (cards.isEmpty()) R.string.running_apps_empty else R.string.running_apps_title)
             textSize = 24f; setTextColor(Xr.Text.toArgb()); gravity = Gravity.CENTER
         }
         backdrop.addView(title)
@@ -99,11 +100,11 @@ class RunningAppsOverlay(
         // The theme's colours, as XR Buddy's Compose screens have them (#154): Glasses Home is the
         // primary action; "Done" closes this overlay, which "Close app" on a card does not mean.
         actions.addView(
-            if (hud) button("Glasses Home", fill = AndroidColor.TRANSPARENT, textColor = Xr.Text.toArgb(), stroke = Xr.Text.toArgb(), strokeDp = 2) { onHome() }
-            else button("Glasses Home", fill = Xr.Accent.toArgb(), textColor = Xr.OnAccent.toArgb()) { onHome() },
+            if (hud) button(windowContext.getString(R.string.running_apps_home), fill = AndroidColor.TRANSPARENT, textColor = Xr.Text.toArgb(), stroke = Xr.Text.toArgb(), strokeDp = 2) { onHome() }
+            else button(windowContext.getString(R.string.running_apps_home), fill = Xr.Accent.toArgb(), textColor = Xr.OnAccent.toArgb()) { onHome() },
         )
         actions.addView(View(windowContext), LinearLayout.LayoutParams(dp(16), 1))
-        actions.addView(button("Done", fill = Xr.SurfaceHi.toArgb(), textColor = Xr.Text.toArgb(), stroke = Xr.Border.toArgb()) { onDismiss() })
+        actions.addView(button(windowContext.getString(R.string.running_apps_done), fill = Xr.SurfaceHi.toArgb(), textColor = Xr.Text.toArgb(), stroke = Xr.Border.toArgb()) { onDismiss() })
         backdrop.addView(actions)
 
         val params = WindowManager.LayoutParams(
@@ -138,14 +139,14 @@ class RunningAppsOverlay(
             setPadding(dp(16), dp(18), dp(16), dp(14))
             background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(Xr.SurfaceHi.toArgb()) }
             isClickable = true // swallow backdrop clicks
-            addView(ImageView(windowContext).apply { setImageDrawable(icon); contentDescription = "Open $label"; setOnClickListener { onOpen(t) } },
+            addView(ImageView(windowContext).apply { setImageDrawable(icon); contentDescription = windowContext.getString(R.string.running_apps_open_cd, label); setOnClickListener { onOpen(t) } },
                 LinearLayout.LayoutParams(dp(88), dp(88)))
             addView(TextView(windowContext).apply {
                 text = label; textSize = 16f; setTextColor(Xr.Text.toArgb()); gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10)); maxLines = 1
             })
             // An outline in red, not a red fill: not the control that draws the eye most.
-            addView(small("Close app", textColor = Xr.Bad.toArgb(), stroke = Xr.Bad.toArgb()) { onClose(t) }.apply { contentDescription = "Close $label" },
+            addView(small(windowContext.getString(R.string.running_apps_close), textColor = Xr.Bad.toArgb(), stroke = Xr.Bad.toArgb()) { onClose(t) }.apply { contentDescription = windowContext.getString(R.string.running_apps_close_cd, label) },
                 LinearLayout.LayoutParams(dp(CARD_WIDTH_DP - 32), ViewGroup.LayoutParams.WRAP_CONTENT))
         }
     }

@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.ui
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,25 +71,25 @@ internal fun HeadCheckScreen(onBack: () -> Unit) {
     val idle = state is HeadCheckRunner.State.Idle || state is HeadCheckRunner.State.Stopped || state is HeadCheckRunner.State.Done
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SubScreenHeader("Check head tracking", onBack)
+        SubScreenHeader(stringResource(R.string.diag_check_head_tracking), onBack)
         Text(
-            "Checks how XR Buddy reads the motion sensor of your glasses. It takes about a minute. The result goes into the device report.",
+            stringResource(R.string.headcheck_intro),
             color = Xr.TextMuted, fontSize = XrType.Body,
         )
         (state as? HeadCheckRunner.State.Stopped)?.let { Text(it.reason, color = Xr.Warn, fontSize = XrType.Body) }
 
         val still = state as? HeadCheckRunner.State.Still
         StepCard(
-            1, "Glasses lying still", "Put the glasses on a table, the way you wear them, and do not touch them for ${HeadCheck.STILL_MS / 1000} s.",
+            1, stringResource(R.string.headcheck_still_title), stringResource(R.string.headcheck_still_body, (HeadCheck.STILL_MS / 1000).toInt()),
             done = stillLines.isNotEmpty() && stillLines.all { it.ok }, current = idle || still != null,
         ) {
             when {
-                still != null -> Progress(still.progress, HeadCheck.STILL_MS, "Keep them still")
+                still != null -> Progress(still.progress, HeadCheck.STILL_MS, stringResource(R.string.headcheck_keep_still))
                 // Not running: the button, over the last run's lines when it is done.
                 idle -> {
                     if (stillLines.isNotEmpty()) Lines(stillLines)
                     Box(Modifier.padding(top = 12.dp)) {
-                        AvailableWhen(unavailable) { PrimaryButton(if (state is HeadCheckRunner.State.Done) "Check again" else "Start") { check.start() } }
+                        AvailableWhen(unavailable) { PrimaryButton(stringResource(if (state is HeadCheckRunner.State.Done) R.string.headcheck_check_again else R.string.headcheck_start)) { check.start() } }
                     }
                 }
                 else -> Lines(stillLines)
@@ -98,11 +100,11 @@ internal fun HeadCheckScreen(onBack: () -> Unit) {
             val ready = (state as? HeadCheckRunner.State.Ready)?.takeIf { it.move == move }
             val moving = (state as? HeadCheckRunner.State.Moving)?.takeIf { it.move == move }
             val line = moveLines.getOrNull(i)
-            StepCard(i + 2, move.short.replaceFirstChar { it.uppercase() }, "Put the glasses on and look straight ahead. Tap Ready, then: " + move.ask.replaceFirstChar { it.lowercase() }, done = line?.ok == true, current = ready != null || moving != null) {
+            StepCard(i + 2, move.short.replaceFirstChar { it.uppercase() }, stringResource(R.string.headcheck_move_body, move.ask.replaceFirstChar { it.lowercase() }), done = line?.ok == true, current = ready != null || moving != null) {
                 when {
-                    moving != null && moving.leadIn -> Progress(moving.progress, HeadCheck.LEAD_MS, "Look straight ahead")
-                    moving != null -> Progress(moving.progress, HeadCheck.MOVE_MS, "Now: make the move and hold it")
-                    ready != null -> PrimaryButton("Ready", modifier = Modifier.padding(top = 12.dp)) { check.go() }
+                    moving != null && moving.leadIn -> Progress(moving.progress, HeadCheck.LEAD_MS, stringResource(R.string.headcheck_look_ahead))
+                    moving != null -> Progress(moving.progress, HeadCheck.MOVE_MS, stringResource(R.string.headcheck_make_move))
+                    ready != null -> PrimaryButton(stringResource(R.string.headcheck_ready), modifier = Modifier.padding(top = 12.dp)) { check.go() }
                     line != null -> Lines(listOf(line))
                 }
             }
@@ -111,7 +113,7 @@ internal fun HeadCheckScreen(onBack: () -> Unit) {
         // Not running, with a result from before: what the device report holds now.
         (state as? HeadCheckRunner.State.Idle)?.last?.let { last ->
             XrCard {
-                SectionLabel("Last result")
+                SectionLabel(stringResource(R.string.headcheck_last_result))
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     last.forEachIndexed { i, l -> Text(l.trim(), color = if (i == 0) Xr.Text else Xr.TextDim, fontSize = XrType.Small) }
                 }
@@ -121,13 +123,13 @@ internal fun HeadCheckScreen(onBack: () -> Unit) {
         (state as? HeadCheckRunner.State.Done)?.let { done ->
             val passed = done.lines.all { it.ok }
             XrCard(raised = true) {
-                SectionLabel("Result")
+                SectionLabel(stringResource(R.string.headcheck_result))
                 Text(
-                    if (passed) "Passed: the app reads this motion sensor as it should." else "Failed: ${done.lines.count { !it.ok }} of ${done.lines.size} checks. The lines above say what is wrong.",
+                    if (passed) stringResource(R.string.headcheck_passed) else stringResource(R.string.headcheck_failed, done.lines.count { !it.ok }, done.lines.size),
                     color = if (passed) Xr.Good else Xr.Warn, fontSize = XrType.Body, modifier = Modifier.padding(top = 8.dp),
                 )
                 Text(
-                    "To send it: go back, tap \"Copy device report\", and paste it into a device report on GitHub.",
+                    stringResource(R.string.headcheck_send_hint),
                     color = Xr.TextDim, fontSize = XrType.Small, modifier = Modifier.padding(top = 6.dp),
                 )
             }
@@ -142,7 +144,7 @@ private const val STILL_LINES = 4
 private fun Progress(progress: Float, ms: Long, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 12.dp)) {
         val left = ((1f - progress) * ms / 1000).toInt() + 1
-        ProgressRing(progress, "$left s")
+        ProgressRing(progress, stringResource(R.string.headcheck_left_s, left))
         Text(text, color = Xr.TextMuted, fontSize = XrType.Body)
     }
 }

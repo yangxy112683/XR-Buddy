@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.space
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.app.Presentation
 import android.content.Context
 import android.graphics.Color as AndroidColor
@@ -225,7 +227,7 @@ class SpaceChrome(
             Part(SpaceChromeAtlas.BAR, Alignment.Center) { HandleBar() }
             Part(SpaceChromeAtlas.BAR_PORTRAIT, Alignment.Center) { HandleBar() }
             Part(SpaceChromeAtlas.DOCK, Alignment.Center) { Dock() }
-            Part(SpaceChromeAtlas.BAR_LEFT, Alignment.Center) { HandleBar(note = "App left the window") }
+            Part(SpaceChromeAtlas.BAR_LEFT, Alignment.Center) { HandleBar(note = stringResource(R.string.space_chrome_app_left)) }
             Part(SpaceChromeAtlas.CLOSE_MENU, Alignment.Center) { CloseMenu() }
             Part(SpaceChromeAtlas.RESIZE, Alignment.Center) { ResizeMarker() }
             Part(SpaceChromeAtlas.HINT, Alignment.Center) { Hint() }
@@ -247,7 +249,7 @@ class SpaceChrome(
             when {
                 m.icon != null -> Image(m.icon, null, Modifier.size(px(MARKER_ICON_PX)).clip(CircleShape))
                 m.moonlight -> Icon(Icons.Filled.SportsEsports, "Moonlight", Modifier.size(px(34)), tint = Xr.Accent)
-                else -> Icon(Icons.Filled.Apps, "Apps", Modifier.size(px(34)), tint = Xr.TextMuted)
+                else -> Icon(Icons.Filled.Apps, stringResource(R.string.home_apps), Modifier.size(px(34)), tint = Xr.TextMuted)
             }
         }
     }
@@ -264,7 +266,7 @@ class SpaceChrome(
     @Composable
     private fun Hint() {
         Box(Modifier.clip(CircleShape).background(Xr.Bg).padding(horizontal = px(20), vertical = px(6))) {
-            Text("Open an app from the dock below, or with +", color = Xr.TextMuted, fontSize = textPx(22), maxLines = 1)
+            Text(stringResource(R.string.space_chrome_open_hint), color = Xr.TextMuted, fontSize = textPx(22), maxLines = 1)
         }
     }
 
@@ -286,9 +288,9 @@ class SpaceChrome(
         ) {
             StatusDot(if (tracking) Xr.Good else Xr.TextFaint, px(9))
             Spacer(Modifier.width(px(10)))
-            val windows = when (windowCount) { 0 -> "no windows"; 1 -> "1 window"; else -> "$windowCount windows" }
+            val windows = when (windowCount) { 0 -> stringResource(R.string.space_chrome_no_windows); 1 -> stringResource(R.string.home_windows_one); else -> stringResource(R.string.home_windows_many, windowCount) }
             Text(
-                "${if (tracking) "Tracking" else "Not tracking"} · ${notice ?: windows}",
+                stringResource(R.string.space_chrome_status_line, stringResource(if (tracking) R.string.space_tp_tracking else R.string.space_tp_not_tracking), notice ?: windows),
                 color = if (notice != null) Xr.Warn else Xr.TextDim, fontSize = textPx(20), maxLines = 1,
             )
         }
@@ -305,11 +307,11 @@ class SpaceChrome(
                 .border(px(1), Xr.Border, RoundedCornerShape(px(32))),
         ) {
             Row(Modifier.fillMaxSize().padding(horizontal = px(8)), verticalAlignment = Alignment.CenterVertically) {
-                Handle(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Back", Xr.TextMuted)
+                Handle(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.trackpad_action_back), Xr.TextMuted)
                 Spacer(Modifier.weight(1f))
-                Handle(Icons.Filled.ScreenRotation, "Rotate", Xr.TextMuted)
+                Handle(Icons.Filled.ScreenRotation, stringResource(R.string.space_chrome_rotate), Xr.TextMuted)
                 Spacer(Modifier.width(px(10)))
-                Handle(Icons.Filled.Close, "Close", Xr.Bad)
+                Handle(Icons.Filled.Close, stringResource(R.string.common_close), Xr.Bad)
             }
             if (note != null) Text(note, Modifier.align(Alignment.Center), color = Xr.Warn, fontSize = textPx(22), maxLines = 1)
             else Box(Modifier.align(Alignment.Center).size(px(300), px(8)).clip(CircleShape).background(Xr.Accent))
@@ -324,7 +326,7 @@ class SpaceChrome(
             Modifier.fillMaxSize().clip(shape).background(Xr.SurfaceHi).border(px(1), Xr.Border, shape).padding(px(8)),
             horizontalArrangement = Arrangement.spacedBy(px(8)), verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf("Move to phone" to Xr.TextMuted, "Close app" to Xr.Bad).forEach { (label, tint) ->
+            listOf(stringResource(R.string.space_chrome_move_to_phone) to Xr.TextMuted, stringResource(R.string.space_chrome_close_app) to Xr.Bad).forEach { (label, tint) ->
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(px(24))).background(Xr.Bg), contentAlignment = Alignment.Center) {
                     Text(label, color = tint, fontSize = textPx(20), maxLines = 1)
                 }
@@ -367,8 +369,8 @@ class SpaceChrome(
             // In the atlas' order: the pointer finds each button by its place there.
             SpaceChromeAtlas.DOCK_BUTTONS.forEach { item ->
                 when (item) {
-                    SpaceChromeAtlas.DockItem.Add -> DockButton(Icons.Filled.Add, "All apps", Xr.Accent)
-                    SpaceChromeAtlas.DockItem.Recenter -> DockButton(Icons.Filled.CenterFocusStrong, "Recenter", Xr.TextMuted)
+                    SpaceChromeAtlas.DockItem.Add -> DockButton(Icons.Filled.Add, stringResource(R.string.space_chrome_all_apps), Xr.Accent)
+                    SpaceChromeAtlas.DockItem.Recenter -> DockButton(Icons.Filled.CenterFocusStrong, stringResource(R.string.space_tp_recenter), Xr.TextMuted)
                     is SpaceChromeAtlas.DockItem.App, SpaceChromeAtlas.DockItem.Moonlight -> Unit
                 }
             }

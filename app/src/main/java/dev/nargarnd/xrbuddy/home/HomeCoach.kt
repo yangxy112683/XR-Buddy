@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.home
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -50,10 +52,10 @@ internal fun HomeCoach(modifier: Modifier = Modifier, onShown: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "Move a finger on the phone to move this dot. Tap to click. Tap with three fingers to come back here.",
+            stringResource(R.string.home_coach_body),
             color = Xr.Text, fontSize = XrType.BodyLarge,
         )
-        Text("This note goes at your first click.", color = Xr.TextDim, fontSize = XrType.Small)
+        Text(stringResource(R.string.home_coach_dismiss), color = Xr.TextDim, fontSize = XrType.Small)
     }
 }
 

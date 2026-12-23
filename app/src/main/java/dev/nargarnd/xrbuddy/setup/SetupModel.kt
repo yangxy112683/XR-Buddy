@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.XrBuddyApp
 import dev.nargarnd.xrbuddy.session.KeyAccessibilityService
 import dev.nargarnd.xrbuddy.session.PhoneProfile
@@ -48,13 +49,13 @@ object SetupModel {
 
     // ---- checks -----------------------------------------------------------------------------------
 
-    enum class Item(val title: String, val why: String, val optional: Boolean = false) {
-        Overlay("Draw over other apps", "The cursor on the glasses and the lock-screen blocker."),
-        Notifications("Notifications", "The session notification with Lock, Recenter and Stop."),
-        Phone("Phone calls", "Answer or reject calls from the glasses while the phone is locked.", optional = true),
-        Keys("Volume keys while locked", "Hold Volume Down to unlock, hold Volume Up to answer a call. An external mouse and keyboard work on the glasses.", optional = true),
-        Battery("No battery restrictions", "Keeps the session alive while the phone screen is off."),
-        Autostart("Autostart", "HyperOS, MIUI and MagicOS stop apps that aren't allowed to start by themselves."),
+    enum class Item(val title: String, val why: String, val titleRes: Int, val whyRes: Int, val optional: Boolean = false) {
+        Overlay("Draw over other apps", "The cursor on the glasses and the lock-screen blocker.", R.string.setup_item_overlay_title, R.string.setup_item_overlay_why),
+        Notifications("Notifications", "The session notification with Lock, Recenter and Stop.", R.string.setup_item_notifications_title, R.string.setup_item_notifications_why),
+        Phone("Phone calls", "Answer or reject calls from the glasses while the phone is locked.", R.string.setup_item_phone_title, R.string.setup_item_phone_why, optional = true),
+        Keys("Volume keys while locked", "Hold Volume Down to unlock, hold Volume Up to answer a call. An external mouse and keyboard work on the glasses.", R.string.setup_item_keys_title, R.string.setup_item_keys_why, optional = true),
+        Battery("No battery restrictions", "Keeps the session alive while the phone screen is off.", R.string.setup_item_battery_title, R.string.setup_item_battery_why),
+        Autostart("Autostart", "HyperOS, MIUI and MagicOS stop apps that aren't allowed to start by themselves.", R.string.setup_item_autostart_title, R.string.setup_item_autostart_why),
     }
 
     /** Set by the app at start: whether this device can make phone calls (Wi-Fi tablets can't). */
@@ -72,8 +73,9 @@ object SetupModel {
     fun developerOptionsOn(context: Context) =
         Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
-    fun wirelessDebuggingOn(context: Context) =
+    fun wirelessDebuggingOn(context: Context) = runCatching {
         Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
+    }.getOrDefault(false)
 
     fun isOk(context: Context, item: Item): Boolean = when (item) {
         Item.Overlay -> Settings.canDrawOverlays(context)

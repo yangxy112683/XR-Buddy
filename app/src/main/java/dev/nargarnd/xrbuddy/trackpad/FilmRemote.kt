@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.trackpad
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.view.HapticFeedbackConstants
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ViewInAr
@@ -178,11 +180,11 @@ internal fun FilmRemote(app: XrBuddyApp) {
         }
     }
 
-    val volumeReason = if (caps.volume) null else "XR Buddy can't set the volume of ${glasses.marketName.ifEmpty { "these glasses" }}: use their buttons"
+    val volumeReason = if (caps.volume) null else stringResource(R.string.film_volume_cant_set, glasses.marketName.ifEmpty { stringResource(R.string.space_settings_these_glasses_lc) })
     // The format's usual name, as the video page shows it under the plain name (#146).
-    val pill = if (format == SbsSession.Format.Immersive) "${format.short} · ${strength.label}" else format.short
+    val pill = if (format == SbsSession.Format.Immersive) "${stringResource(format.shortRes)} · ${stringResource(strength.labelRes)}" else stringResource(format.shortRes)
     val ai3d = format == SbsSession.Format.Immersive
-    val notYet = if (playing == null) "The film is not playing yet" else null
+    val notYet = if (playing == null) stringResource(R.string.film_not_playing_yet) else null
     val view = LocalView.current
     fun toggle(p: Panel) { note = null; backArmed = false; panel = if (panel == p) null else p }
 
@@ -190,36 +192,36 @@ internal fun FilmRemote(app: XrBuddyApp) {
         // The shared layout of the session remotes (#143): Stop at the top, the film's place in the
         // middle, four tools, then Back, Play/Pause and the tracks in the trackpad's places.
         RemoteScaffold(
-            paneTitle = "Film remote",
+            paneTitle = stringResource(R.string.film_pane_title),
             status = pill, statusOn = playing != null,
-            exit = RemoteAction(Icons.Filled.Stop, "Stop film") { sbs.stop() },
-            lockEnabled = session is SessionManager.State.Active, lockDescription = "Turn the phone screen off",
+            exit = RemoteAction(Icons.Filled.Stop, stringResource(R.string.film_stop)) { sbs.stop() },
+            lockEnabled = session is SessionManager.State.Active, lockDescription = stringResource(R.string.film_turn_screen_off),
             lockModifier = Modifier.tourAnchor("film.lock"), onLock = { app.session.lockRequested(onTrackpad = true) },
             tools = listOf(
-                RemoteAction(Icons.Filled.Replay10, "−10 s", unavailable = notYet) { sbs.seekBy(-10_000) },
-                RemoteAction(Icons.Filled.Forward10, "+10 s", unavailable = notYet) { sbs.seekBy(10_000) },
+                RemoteAction(Icons.Filled.Replay10, stringResource(R.string.sbs_seek_back), unavailable = notYet) { sbs.seekBy(-10_000) },
+                RemoteAction(Icons.Filled.Forward10, stringResource(R.string.sbs_seek_fwd), unavailable = notYet) { sbs.seekBy(10_000) },
                 RemoteAction(
-                    Icons.AutoMirrored.Filled.VolumeUp, "Volume", unavailable = volumeReason, selected = panel == Panel.Volume,
+                    Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.film_volume), unavailable = volumeReason, selected = panel == Panel.Volume,
                     modifier = Modifier.tourAnchor("film.volume"),
                 ) { toggle(Panel.Volume) },
                 // Strength means something only when the film is turned into 3D: greyed, with why, else.
                 RemoteAction(
-                    Icons.Filled.ViewInAr, if (ai3d) "3D: ${strength.label}" else "3D strength",
-                    unavailable = if (ai3d) null else "Only for a film made 3D (Make it 3D)", selected = panel == Panel.Strength,
+                    Icons.Filled.ViewInAr, if (ai3d) stringResource(R.string.film_3d_strength_val, stringResource(strength.labelRes)) else stringResource(R.string.film_3d_strength),
+                    unavailable = if (ai3d) null else stringResource(R.string.film_only_ai_3d), selected = panel == Panel.Strength,
                 ) { toggle(Panel.Strength) },
             ),
-            back = RemoteAction(Icons.AutoMirrored.Filled.ArrowBack, "Back") { backPress() },
+            back = RemoteAction(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.trackpad_action_back)) { backPress() },
             main = RemoteAction(
-                if (playing?.paused == false) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing?.paused == false) "Pause" else "Play",
+                if (playing?.paused == false) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (playing?.paused == false) R.string.sbs_pause else R.string.sbs_play),
                 unavailable = notYet, modifier = Modifier.tourAnchor("film.play"),
             ) { sbs.togglePause() },
             list = RemoteAction(
-                Icons.Filled.ClosedCaption, "Tracks", unavailable = notYet, selected = panel == Panel.Tracks,
+                Icons.Filled.ClosedCaption, stringResource(R.string.film_tracks), unavailable = notYet, selected = panel == Panel.Tracks,
                 modifier = Modifier.tourAnchor("film.tracks"),
             ) { toggle(Panel.Tracks) },
             locked = locked,
             // A subtitle file's note shows in the tracks panel while it is open.
-            message = if (backArmed) "Press Back again to stop the film" else note?.takeIf { panel != Panel.Tracks },
+            message = if (backArmed) stringResource(R.string.film_press_back_again) else note?.takeIf { panel != Panel.Tracks },
         ) {
             // Two fingers: Back; three: Play/Pause, as on the other remotes. One finger does nothing:
             // a stray touch on a phone held without a look must not pause or seek (#143).
@@ -241,7 +243,7 @@ internal fun FilmRemote(app: XrBuddyApp) {
                             )
                             Text(
                                 when (val s = state) {
-                                    is SbsSession.State.Playing -> if (s.paused) "Paused" else "Playing on the glasses"
+                                    is SbsSession.State.Playing -> stringResource(if (s.paused) R.string.sbs_paused else R.string.film_playing_on_glasses)
                                     is SbsSession.State.Preparing -> s.step.replaceFirstChar { it.uppercase() } + "…"
                                     else -> ""
                                 },
@@ -263,12 +265,12 @@ internal fun FilmRemote(app: XrBuddyApp) {
                                 // The model's own range (15 on the Beast, 8 on the older VITURE models).
                                 val max = caps.volumeMax.coerceAtLeast(1)
                                 ValueSlider(
-                                    "Glasses volume", glasses.volume.coerceIn(0, max).toFloat(), 0f..max.toFloat(), max - 1,
+                                    stringResource(R.string.film_glasses_volume), glasses.volume.coerceIn(0, max).toFloat(), 0f..max.toFloat(), max - 1,
                                     valueText = { "${it.toInt()}/$max" },
                                 ) { app.glasses.setVolume(it.toInt()) }
                             }
                             Panel.Strength -> XrCard(Modifier.align(Alignment.BottomCenter).padding(top = 12.dp).blockTaps(), raised = true, padding = 16.dp) {
-                                SectionLabel("AI 3D strength", Modifier.padding(start = 4.dp, bottom = 8.dp))
+                                SectionLabel(stringResource(R.string.film_ai_3d_strength), Modifier.padding(start = 4.dp, bottom = 8.dp))
                                 Segmented(SbsSession.Strength.entries.map { it.ordinal to it.label }, selected = strength.ordinal, modifier = Modifier.fillMaxWidth()) { i ->
                                     app.setDepthStrength(SbsSession.Strength.entries[i])
                                 }
@@ -277,12 +279,12 @@ internal fun FilmRemote(app: XrBuddyApp) {
                             Panel.Tracks -> XrCard(Modifier.align(Alignment.BottomCenter).padding(top = 12.dp).blockTaps(), raised = true, padding = 16.dp) {
                                 Column(Modifier.verticalScroll(rememberScrollState())) {
                                     if (tracks.audio.isNotEmpty()) {
-                                        SectionLabel("Audio", Modifier.padding(start = 4.dp, bottom = 6.dp))
+                                        SectionLabel(stringResource(R.string.film_audio), Modifier.padding(start = 4.dp, bottom = 6.dp))
                                         tracks.audio.forEach { t -> RadioRow(t.label, t.selected) { sbs.selectTrack(C.TRACK_TYPE_AUDIO, t.key) } }
                                         Divider(Modifier.padding(vertical = 8.dp))
                                     }
-                                    SectionLabel("Subtitles", Modifier.padding(start = 4.dp, bottom = 6.dp))
-                                    RadioRow("Off", tracks.textOff) { sbs.selectTrack(C.TRACK_TYPE_TEXT, null) }
+                                    SectionLabel(stringResource(R.string.film_subtitles), Modifier.padding(start = 4.dp, bottom = 6.dp))
+                                    RadioRow(stringResource(R.string.film_off), tracks.textOff) { sbs.selectTrack(C.TRACK_TYPE_TEXT, null) }
                                     tracks.text.forEach { t -> RadioRow(t.label, t.selected) { sbs.selectTrack(C.TRACK_TYPE_TEXT, t.key) } }
                                     Row(
                                         Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
@@ -293,14 +295,14 @@ internal fun FilmRemote(app: XrBuddyApp) {
                                     ) {
                                         Icon(Icons.Filled.CreateNewFolder, null, Modifier.size(20.dp), tint = Xr.Accent)
                                         Column {
-                                            Text("Load subtitles from a file", color = Xr.Accent, fontSize = XrType.Body, fontWeight = FontWeight.Medium)
-                                            Text(".srt, .vtt or .ass, from the phone", color = Xr.TextDim, fontSize = XrType.Caption)
+                                            Text(stringResource(R.string.film_load_subs), color = Xr.Accent, fontSize = XrType.Body, fontWeight = FontWeight.Medium)
+                                            Text(stringResource(R.string.film_load_subs_hint), color = Xr.TextDim, fontSize = XrType.Caption)
                                         }
                                     }
                                     note?.let { Text(it, color = Xr.Warn, fontSize = XrType.Small, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
                                 }
                             }
-                            null -> RemoteHints(listOf("Back: tap with two fingers", "Play or pause: tap with three"), label = "Gestures", modifier = Modifier.align(Alignment.BottomCenter))
+                            null -> RemoteHints(listOf(stringResource(R.string.trackpad_hint_back), stringResource(R.string.film_hint_play_pause)), label = stringResource(R.string.film_gestures), modifier = Modifier.align(Alignment.BottomCenter))
                         }
                     }
                 }

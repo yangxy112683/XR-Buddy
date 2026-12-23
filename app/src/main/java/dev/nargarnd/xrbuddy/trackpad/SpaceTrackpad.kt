@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.trackpad
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.view.KeyEvent
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
@@ -84,34 +86,34 @@ internal fun SpaceTrackpad(
     // The suggestion to calibrate (the plan, 2.2): looked at now and then, it changes slowly.
     var suggest by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { while (true) { suggest = app.headTracking.calibrationSuggested(); delay(SUGGEST_POLL_MS) } }
-    val noPointer = if (pointer == null) "The space's pointer is not ready" else null
+    val noPointer = if (pointer == null) stringResource(R.string.space_tp_no_pointer) else null
 
     RemoteScaffold(
-        paneTitle = "XR Space remote",
-        status = "XR Space · " + if (space.paused) "Paused" else if (tracking) "Tracking" else "Not tracking",
+        paneTitle = stringResource(R.string.space_tp_pane_title),
+        status = stringResource(R.string.space_tp_status, stringResource(if (space.paused) R.string.sbs_paused else if (tracking) R.string.space_tp_tracking else R.string.space_tp_not_tracking)),
         statusOn = tracking,
-        exit = RemoteAction(Icons.AutoMirrored.Filled.ExitToApp, "Exit space", modifier = Modifier.tourAnchor("space.exit")) { app.session.exitSpace() },
-        lockEnabled = true, lockDescription = "Lock phone screen", lockModifier = Modifier.tourAnchor("space.lock"),
+        exit = RemoteAction(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.space_tp_exit), modifier = Modifier.tourAnchor("space.exit")) { app.session.exitSpace() },
+        lockEnabled = true, lockDescription = stringResource(R.string.trackpad_lock_phone), lockModifier = Modifier.tourAnchor("space.lock"),
         onLock = { app.session.lockRequested(onTrackpad = true) },
         tools = listOf(
-            RemoteAction(Icons.Filled.Keyboard, "Type", unavailable = noPointer, onClick = onType),
-            RemoteAction(Icons.Filled.Visibility, "Glasses", onClick = onGlasses),
-            RemoteAction(Icons.Filled.Settings, "Space", modifier = Modifier.tourAnchor("space.settings"), onClick = onSettings),
+            RemoteAction(Icons.Filled.Keyboard, stringResource(R.string.trackpad_action_type), unavailable = noPointer, onClick = onType),
+            RemoteAction(Icons.Filled.Visibility, stringResource(R.string.trackpad_action_glasses), onClick = onGlasses),
+            RemoteAction(Icons.Filled.Settings, stringResource(R.string.space_tp_space), modifier = Modifier.tourAnchor("space.settings"), onClick = onSettings),
             RemoteAction(Icons.Filled.Tune, "XR Buddy", onClick = onApp),
         ),
-        back = RemoteAction(Icons.AutoMirrored.Filled.ArrowBack, "Back", unavailable = noPointer) { pointer?.key(KeyEvent.KEYCODE_BACK) },
-        main = RemoteAction(Icons.Filled.CenterFocusStrong, "Recenter", modifier = Modifier.tourAnchor("space.recenter")) { app.session.space.recenter() },
+        back = RemoteAction(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.trackpad_action_back), unavailable = noPointer) { pointer?.key(KeyEvent.KEYCODE_BACK) },
+        main = RemoteAction(Icons.Filled.CenterFocusStrong, stringResource(R.string.space_tp_recenter), modifier = Modifier.tourAnchor("space.recenter")) { app.session.space.recenter() },
         // The app picker in a window (#143), as the dock's "+".
-        list = RemoteAction(Icons.Filled.Add, "Apps") { app.session.spaceOpen(SpaceWindows.Content.Home) },
+        list = RemoteAction(Icons.Filled.Add, stringResource(R.string.home_apps)) { app.session.spaceOpen(SpaceWindows.Content.Home) },
         locked = locked,
         top = {
-            if (suggest) QuietButton("Windows drifting? Calibrate", Modifier.padding(top = 4.dp), color = Xr.Accent, onClick = onCalibrate)
+            if (suggest) QuietButton(stringResource(R.string.space_tp_drifting_calibrate), Modifier.padding(top = 4.dp), color = Xr.Accent, onClick = onCalibrate)
             ExternalInputBar(app, Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
         },
         // On a wide screen the windows are in the top row, and the surface keeps the height (#189).
         strip = { Box(Modifier.tourAnchor("space.windows")) { WindowStrip(app, chips, wide = true) } },
         // The screen is the XR Space remote: the row says only the tracking, and the windows get its room.
-        statusWide = if (space.paused) "Paused" else if (tracking) "Tracking" else "Not tracking",
+        statusWide = stringResource(if (space.paused) R.string.sbs_paused else if (tracking) R.string.space_tp_tracking else R.string.space_tp_not_tracking),
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!LocalRemoteWide.current) Box(Modifier.tourAnchor("space.windows")) { WindowStrip(app, chips) }
@@ -129,11 +131,11 @@ internal fun SpaceTrackpad(
                 )
                 // The gestures; they fall through to the view under them.
                 RemoteHints(
-                    listOf("Click: tap", "Move a window: hold its bar", "Scroll: two fingers", "Resize: two fingers, while moving"),
+                    listOf(stringResource(R.string.trackpad_hint_click), stringResource(R.string.space_tp_hint_move_win), stringResource(R.string.trackpad_hint_scroll), stringResource(R.string.space_tp_hint_resize)),
                     Modifier.align(Alignment.Center).padding(horizontal = 20.dp),
-                    label = "Trackpad",
+                    label = stringResource(R.string.trackpad_pane_title),
                 )
-                RemoteHints(listOf("Back: tap with two fingers", "Recenter: tap with three"), Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+                RemoteHints(listOf(stringResource(R.string.trackpad_hint_back), stringResource(R.string.space_tp_hint_recenter)), Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
             }
         }
     }
@@ -147,7 +149,7 @@ internal fun SpaceTrackpad(
 @Composable
 private fun WindowStrip(app: XrBuddyApp, chips: List<SpaceWindows.Chip>, wide: Boolean = false) {
     if (wide) {
-        if (chips.isEmpty()) Text("No windows yet · Apps opens one", color = Xr.TextDim, fontSize = XrType.Small, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        if (chips.isEmpty()) Text(stringResource(R.string.space_tp_no_windows), color = Xr.TextDim, fontSize = XrType.Small, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         else BoxWithConstraints {
             // The chips share the row while each keeps a width its name can be read in; more scroll.
             val share = (maxWidth - WIDE_CHIP_GAP * (chips.size - 1)) / chips.size
@@ -163,7 +165,7 @@ private fun WindowStrip(app: XrBuddyApp, chips: List<SpaceWindows.Chip>, wide: B
     }
     if (chips.isEmpty()) {
         Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp)).background(Xr.Surface), contentAlignment = Alignment.Center) {
-            Text("No windows yet · Apps opens one", color = Xr.TextDim, fontSize = XrType.Small)
+            Text(stringResource(R.string.space_tp_no_windows), color = Xr.TextDim, fontSize = XrType.Small)
         }
         return
     }
@@ -187,7 +189,7 @@ private fun WindowChip(app: XrBuddyApp, chip: SpaceWindows.Chip, modifier: Modif
         // Moonlight's window: the game controller of Glasses Home's row and of the dock.
         glyph = if (chip.moonlight) Icons.Filled.SportsEsports else Icons.Filled.Apps,
         onDoubleClick = { app.session.space.windows.bringHere(chip.id) },
-        doubleClickLabel = "Bring here", clickLabel = "Bring to front",
+        doubleClickLabel = stringResource(R.string.space_tp_bring_here), clickLabel = stringResource(R.string.space_tp_bring_front),
         onClick = { app.session.space.windows.focus(chip.id) },
     )
 }

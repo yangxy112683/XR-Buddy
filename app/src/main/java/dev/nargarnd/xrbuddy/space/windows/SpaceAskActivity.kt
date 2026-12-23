@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.space.windows
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import android.view.Display
 import androidx.activity.ComponentActivity
@@ -56,7 +58,7 @@ class SpaceAskActivity : ComponentActivity() {
         val displayId = display.displayId
         if (displayId == Display.DEFAULT_DISPLAY) { finishAndRemoveTask(); return }
         val pkg = intent.getStringExtra(EXTRA_PACKAGE) ?: run { finishAndRemoveTask(); return }
-        val where = intent.getStringExtra(EXTRA_WHERE) ?: "on the phone"
+        val where = intent.getStringExtra(EXTRA_WHERE) ?: getString(R.string.space_ask_on_phone)
         val cantMove = intent.getStringExtra(EXTRA_CANT_MOVE)
         enableEdgeToEdge()
         val app = XrBuddyApp.from(this)
@@ -82,30 +84,30 @@ class SpaceAskActivity : ComponentActivity() {
                             if (icon != null) Image(icon, null, Modifier.size(56.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(label, color = Xr.Text, fontSize = XrType.Title, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text("is open $where", color = Xr.TextMuted, fontSize = XrType.BodyLarge)
+                                Text(stringResource(R.string.space_ask_is_open, where), color = Xr.TextMuted, fontSize = XrType.BodyLarge)
                             }
                         }
                         LaunchStack {
                             LaunchRow(
-                                title = "Move it here",
+                                title = stringResource(R.string.space_ask_move_here),
                                 icon = Icons.Filled.SwapHoriz,
                                 // When it can't move, "Start fresh" is the one filled.
                                 primary = cantMove == null,
-                                status = cantMove ?: "As it is now, as far as the app keeps it",
+                                status = cantMove ?: stringResource(R.string.space_ask_move_desc),
                                 statusColor = if (cantMove == null) Xr.OnAccent else Xr.TextDim,
                                 enabled = !answered && cantMove == null,
                             ) { answer(SpaceWindows.Arrival.Move) }
                             LaunchRow(
-                                title = "Start fresh",
+                                title = stringResource(R.string.space_ask_start_fresh),
                                 icon = Icons.Filled.Replay,
                                 primary = cantMove != null,
-                                status = "Closes it $where and opens it new",
+                                status = stringResource(R.string.space_ask_fresh_desc, where),
                                 statusColor = if (cantMove != null) Xr.OnAccent else Xr.TextDim,
                                 enabled = !answered,
                             ) { answer(SpaceWindows.Arrival.Fresh) }
                         }
                         Text(
-                            "To leave it $where, close this window.",
+                            stringResource(R.string.space_ask_leave_hint, where),
                             color = Xr.TextDim, fontSize = XrType.Body,
                         )
                     }

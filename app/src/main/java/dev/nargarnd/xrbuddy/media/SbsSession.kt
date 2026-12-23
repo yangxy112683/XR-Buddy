@@ -1,5 +1,6 @@
 package dev.nargarnd.xrbuddy.media
 
+import dev.nargarnd.xrbuddy.R
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
@@ -91,9 +92,13 @@ class SbsSession(private val app: XrBuddyApp) {
     }
 
     /** [label]: the plain name on the video page (#146); [short]: the usual name, as its hint and on the film remote. */
-    enum class Format(val label: String, val short: String) {
-        Auto("Detect for me", "Auto SBS"), Full("Side by side", "Full SBS"), Half("Squeezed side by side", "Half SBS"),
-        TopBottom("Top and bottom", "T-B"), Mono("Normal 2D", "2D"), Immersive("Make it 3D", "AI 3D"),
+    enum class Format(val label: String, val short: String, val labelRes: Int, val shortRes: Int) {
+        Auto("Detect for me", "Auto SBS", R.string.sbs_fmt_auto_label, R.string.sbs_fmt_auto_short),
+        Full("Side by side", "Full SBS", R.string.sbs_fmt_full_label, R.string.sbs_fmt_full_short),
+        Half("Squeezed side by side", "Half SBS", R.string.sbs_fmt_half_label, R.string.sbs_fmt_half_short),
+        TopBottom("Top and bottom", "T-B", R.string.sbs_fmt_tb_label, R.string.sbs_fmt_tb_short),
+        Mono("Normal 2D", "2D", R.string.sbs_fmt_mono_label, R.string.sbs_fmt_mono_short),
+        Immersive("Make it 3D", "AI 3D", R.string.sbs_fmt_immersive_label, R.string.sbs_fmt_immersive_short),
     }
 
     /**
@@ -101,7 +106,7 @@ class SbsSession(private val app: XrBuddyApp) {
      * points move in each eye. Kept moderate: from about 0.01 a near object's jump opens gaps beside it
      * wide enough to warp whatever stands next to it, and no fill can show what it hides.
      */
-    enum class Strength(val label: String, val shift: Float) { Weak("Weak", 0.0035f), Medium("Medium", 0.0055f), Strong("Strong", 0.008f) }
+    enum class Strength(val label: String, val shift: Float, val labelRes: Int) { Weak("Weak", 0.0035f, R.string.sbs_str_weak), Medium("Medium", 0.0055f, R.string.sbs_str_medium), Strong("Strong", 0.008f, R.string.sbs_str_strong) }
 
     sealed interface State {
         data object Idle : State
@@ -568,10 +573,10 @@ class SbsSession(private val app: XrBuddyApp) {
             _startingSession.value = false
             when {
                 s is SessionManager.State.Active && _state.value is State.Idle -> start(uri ?: _lastUri.value)
-                s is SessionManager.State.Active -> { log("SBS: the player is busy (${_state.value::class.simpleName}); not starting"); _failure.value = "The player was busy. Try again." }
-                s is SessionManager.State.Error -> fail("The session did not start: ${s.message}")
-                s is String -> fail("The session did not start: ${s.replaceFirstChar { it.lowercase() }}")
-                else -> fail("The session did not start in ${SESSION_FOR_FILM_MS / 1000} s.")
+                s is SessionManager.State.Active -> { log("SBS: the player is busy (${_state.value::class.simpleName}); not starting"); _failure.value = app.getString(R.string.sbs_err_busy) }
+                s is SessionManager.State.Error -> fail(app.getString(R.string.sbs_err_session_failed, s.message))
+                s is String -> fail(app.getString(R.string.sbs_err_session_failed, s.replaceFirstChar { it.lowercase() }))
+                else -> fail(app.getString(R.string.sbs_err_session_timeout, (SESSION_FOR_FILM_MS / 1000).toInt()))
             }
         }
     }
@@ -589,7 +594,7 @@ class SbsSession(private val app: XrBuddyApp) {
         gate = checked
         createPlayer(uri)
         launchJob?.cancel()
-        _state.value = State.Preparing("reading the video")
+        _state.value = State.Preparing(app.getString(R.string.sbs_prep_reading))
         val asked = SystemClock.uptimeMillis()
         launchJob = scope.launch {
             // The glasses switch only for a film this phone plays (#90): a film that can't play
@@ -606,7 +611,7 @@ class SbsSession(private val app: XrBuddyApp) {
             updateDepth()
             if (app.session.state.value is SessionManager.State.Starting) {
                 // Whether the session comes up as a 3D desktop or HUD is decided as it starts: wait for it.
-                _state.value = State.Preparing("waiting for the session")
+                _state.value = State.Preparing(app.getString(R.string.sbs_prep_waiting_session))
                 withTimeoutOrNull(20_000) { app.session.state.first { it !is SessionManager.State.Starting } }
             }
             begin()
@@ -679,11 +684,11 @@ class SbsSession(private val app: XrBuddyApp) {
         }
         keepHold()
         if (leaveDesktop) {
-            _state.value = State.Preparing("leaving the ${restoreMode?.label} for the film")
+            _state.value = State.Preparing(app.getString(R.string.sbs_prep_leaving_mode, restoreMode?.let { app.getString(it.labelRes) } ?: ""))
         } else if (now != Canvas.Sbs3D) {
             switchToSbs()
         } else {
-            _state.value = State.Preparing("opening the player on the glasses")
+            _state.value = State.Preparing(app.getString(R.string.sbs_prep_opening_player))
         }
         launchJob = scope.launch {
             if (leaveDesktop) {
@@ -707,7 +712,7 @@ class SbsSession(private val app: XrBuddyApp) {
                 return@launch
             }
             delay(800) // let Glasses Home settle on the new display before we cover it
-            _state.value = State.Preparing("opening the player on the glasses")
+            _state.value = State.Preparing(app.getString(R.string.sbs_prep_opening_player))
             // Android 17+: on the virtual work display that the glasses show, not on the glasses display.
             val active = app.session.state.value as? SessionManager.State.Active
             launchPlayer(active?.let { app.session.appsDisplayId(it) } ?: display.displayId)
@@ -721,7 +726,7 @@ class SbsSession(private val app: XrBuddyApp) {
     private fun switchToSbs() {
         val why = app.session.canvasUnavailable(Canvas.Sbs3D)
         if (why != null) log("SBS: can't switch the glasses to 3D SBS: $why; waiting for them")
-        _state.value = State.Preparing(why ?: "switching the glasses to 3D")
+        _state.value = State.Preparing(why ?: app.getString(R.string.sbs_prep_switching_3d))
         app.glasses.setCanvas(Canvas.Sbs3D)
     }
 
@@ -734,7 +739,7 @@ class SbsSession(private val app: XrBuddyApp) {
         depthAllowed = true
         createPlayer(uri)
         revertTo = null
-        _state.value = State.Preparing("opening the player on display $displayId")
+        _state.value = State.Preparing(app.getString(R.string.sbs_prep_opening_display, displayId))
         launchPlayer(displayId)
     }
 
@@ -819,10 +824,10 @@ class SbsSession(private val app: XrBuddyApp) {
      * it; it is kept with the film's resume position. Null when done, else why not, for the user.
      */
     fun loadSubtitles(uri: Uri): String? {
-        val p = player ?: return "No film is playing."
-        val film = playingUri ?: return "No film is playing."
+        val p = player ?: return app.getString(R.string.sbs_err_no_film)
+        val film = playingUri ?: return app.getString(R.string.sbs_err_no_film)
         val name = displayName(uri)
-        if (FilmTracks.subtitleMime(name) == null) return "XR Buddy reads .srt, .vtt and .ass subtitles, not $name."
+        if (FilmTracks.subtitleMime(name) == null) return app.getString(R.string.sbs_err_bad_sub, name)
         runCatching { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val replaced = _recent.value.firstOrNull { it.uri == film }?.subtitleUri
         saveRecent(_recent.value.map { if (it.uri == film) it.copy(subtitleUri = uri) else it })
