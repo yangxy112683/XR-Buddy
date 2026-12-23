@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.moonlight
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.os.Bundle
 import android.view.Display
@@ -231,7 +233,7 @@ private fun MoonlightScreen(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(18.dp), tint = Xr.TextDim)
-                    Text("Glasses Home", color = Xr.TextDim, fontSize = XrType.Body, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.trackpad_action_home), color = Xr.TextDim, fontSize = XrType.Body, fontWeight = FontWeight.SemiBold)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -251,13 +253,13 @@ private fun MoonlightScreen(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Xr.Surface).padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        SectionLabel("Now playing")
+                        SectionLabel(stringResource(R.string.moonlight_now_playing))
                         Text(running.appName, color = Xr.Text, fontSize = XrType.TitleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        PrimaryButton("Resume", icon = Icons.Filled.PlayArrow) { onPlay(pc, running) }
+                        PrimaryButton(stringResource(R.string.moonlight_resume), icon = Icons.Filled.PlayArrow) { onPlay(pc, running) }
                         Box(
                             Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(Xr.SurfaceHi).clickable(role = Role.Button) { model.quit(pc) },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Quit ${running.appName}", color = Xr.TextMuted, fontSize = XrType.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp)) }
+                        ) { Text(stringResource(R.string.moonlight_quit_app, running.appName), color = Xr.TextMuted, fontSize = XrType.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp)) }
                     }
                 }
                 state.message?.let {
@@ -265,12 +267,12 @@ private fun MoonlightScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Computers")
+                    SectionLabel(stringResource(R.string.moonlight_computers))
                     state.pcs.forEach { p ->
-                        NavRow(p.name, Icons.Filled.Computer, selected = p.uuid == state.selected, trailing = if (!p.paired && p.online) "Not paired" else null) { model.select(p.uuid) }
+                        NavRow(p.name, Icons.Filled.Computer, selected = p.uuid == state.selected, trailing = if (!p.paired && p.online) stringResource(R.string.moonlight_not_paired) else null) { model.select(p.uuid) }
                     }
-                    NavRow("Add a computer", Icons.Filled.Add, onClick = onAddComputer)
-                    NavRow("Stream settings", Icons.Filled.Tune, onClick = onSettings)
+                    NavRow(stringResource(R.string.moonlight_add_computer), Icons.Filled.Add, onClick = onAddComputer)
+                    NavRow(stringResource(R.string.moonlight_stream_settings), Icons.Filled.Tune, onClick = onSettings)
                 }
             }
 
@@ -280,17 +282,17 @@ private fun MoonlightScreen(
                     state.pairing != null -> Centered { PairingCard(state.pairing, onCancel = model::cancelPairing) }
                     pc == null -> Centered {
                         InfoCard(
-                            title = if (state.ready) "Looking for computers" else "Starting Moonlight",
-                            body = "PCs running Apollo or Sunshine on this network show up on the left. Not found? Add one by its IP address.",
+                            title = stringResource(if (state.ready) R.string.moonlight_looking_pcs else R.string.moonlight_starting),
+                            body = stringResource(R.string.moonlight_looking_body),
                         )
                     }
                     pc.state == ComputerDetails.State.OFFLINE -> Centered {
-                        InfoCard(title = "${pc.name} is offline", body = "Turn it on, or wake it from here if Wake-on-LAN is set up.", action = "Wake ${pc.name}") { model.wake(pc) }
+                        InfoCard(title = stringResource(R.string.moonlight_offline_title, pc.name), body = stringResource(R.string.moonlight_offline_body), action = stringResource(R.string.moonlight_wake_pc, pc.name)) { model.wake(pc) }
                     }
                     pc.online && !pc.paired -> Centered {
-                        InfoCard(title = "Pair with ${pc.name}", body = "Pairing is needed once. You'll get a PIN to type in Apollo on the PC.", action = "Pair") { model.pair(pc) }
+                        InfoCard(title = stringResource(R.string.moonlight_pair_title, pc.name), body = stringResource(R.string.moonlight_pair_body), action = stringResource(R.string.moonlight_pair_btn)) { model.pair(pc) }
                     }
-                    !pc.online -> Centered { InfoCard(title = "Checking ${pc.name}", body = "Waiting for the PC to answer.") }
+                    !pc.online -> Centered { InfoCard(title = stringResource(R.string.moonlight_checking_title, pc.name), body = stringResource(R.string.moonlight_checking_body)) }
                     else -> Library(state, pc, model, compact, onPlay = { game ->
                         val running = state.running
                         if (running != null && running.appId != game.appId) { if (canPlay()) confirmSwitch = game } else onPlay(pc, game)
@@ -302,19 +304,19 @@ private fun MoonlightScreen(
         val switchTo = confirmSwitch
         val running = state.running
         if (switchTo != null && pc != null && running != null) {
-            Box(Modifier.fillMaxSize().background(Xr.Scrim).clickable(role = Role.Button, onClickLabel = "Close") { confirmSwitch = null }, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Xr.Scrim).clickable(role = Role.Button, onClickLabel = stringResource(R.string.common_close)) { confirmSwitch = null }, contentAlignment = Alignment.Center) {
                 Column(
                     Modifier.width(520.dp).clip(RoundedCornerShape(28.dp)).background(Xr.Surface).consumeTaps().padding(32.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    Text("Quit ${running.appName}?", color = Xr.Text, fontSize = XrType.Title, fontWeight = FontWeight.ExtraBold)
-                    Text("${switchTo.appName} can start once it closes. Unsaved progress in ${running.appName} is lost.", color = Xr.TextMuted, fontSize = XrType.BodyLarge)
+                    Text(stringResource(R.string.moonlight_quit_confirm_title, running.appName), color = Xr.Text, fontSize = XrType.Title, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.moonlight_quit_confirm_body, switchTo.appName, running.appName), color = Xr.TextMuted, fontSize = XrType.BodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
                             Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(Xr.SurfaceHi).clickable(role = Role.Button) { confirmSwitch = null },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Cancel", color = Xr.Text, fontSize = XrType.BodyLarge, fontWeight = FontWeight.Bold) }
-                        PrimaryButton("Quit and start", modifier = Modifier.weight(1f)) {
+                        ) { Text(stringResource(R.string.common_cancel), color = Xr.Text, fontSize = XrType.BodyLarge, fontWeight = FontWeight.Bold) }
+                        PrimaryButton(stringResource(R.string.moonlight_quit_and_start), modifier = Modifier.weight(1f)) {
                             confirmSwitch = null
                             model.quit(pc) { onPlay(pc, switchTo) }
                         }
@@ -325,13 +327,14 @@ private fun MoonlightScreen(
     }
 }
 
+@Composable
 private fun statusOf(pc: MoonlightModel.Pc?, ready: Boolean): Pair<Color, String> = when {
-    pc == null -> Xr.TextDim to if (ready) "No PC found yet" else "Starting…"
-    pc.state == ComputerDetails.State.OFFLINE -> Xr.Bad to "Offline"
-    pc.state != ComputerDetails.State.ONLINE -> Xr.TextDim to "Checking…"
-    !pc.paired -> Xr.Warn to "Online · not paired"
-    pc.runningGameId != 0 -> Xr.Good to "Online · playing"
-    else -> Xr.Good to "Online · paired"
+    pc == null -> Xr.TextDim to stringResource(if (ready) R.string.moonlight_no_pc_yet else R.string.trackpad_starting)
+    pc.state == ComputerDetails.State.OFFLINE -> Xr.Bad to stringResource(R.string.moonlight_offline)
+    pc.state != ComputerDetails.State.ONLINE -> Xr.TextDim to stringResource(R.string.moonlight_checking)
+    !pc.paired -> Xr.Warn to stringResource(R.string.moonlight_online_not_paired)
+    pc.runningGameId != 0 -> Xr.Good to stringResource(R.string.moonlight_online_playing)
+    else -> Xr.Good to stringResource(R.string.moonlight_online_paired)
 }
 
 /** What a stream will ask for: Moonlight's settings, with the [window]'s size and rate in a window of XR Space. */
@@ -342,7 +345,7 @@ private fun StreamReadout(window: MoonlightModel.WindowStream?) {
         runCatching {
             val p = PreferenceConfiguration.readPreferences(context)
             if (window != null) { p.width = window.width; p.height = window.height; p.fps = window.fps }
-            val res = if (p.width > 0 && p.height > 0) "${p.width} × ${p.height}" else "Native"
+            val res = if (p.width > 0 && p.height > 0) "${p.width} × ${p.height}" else context.getString(R.string.moonlight_native)
             // The codec only when forced: "auto" doesn't fit on the line.
             val codec = when (p.videoFormat) {
                 PreferenceConfiguration.FormatOption.FORCE_AV1 -> "AV1"
@@ -397,9 +400,9 @@ private fun PairingCard(pairing: MoonlightModel.Pairing, onCancel: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Lock, null, Modifier.size(26.dp), tint = Xr.Accent)
-            Text("Pair with ${pairing.pcName}", color = Xr.Text, fontSize = XrType.Title, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em)
+            Text(stringResource(R.string.moonlight_pair_title, pairing.pcName), color = Xr.Text, fontSize = XrType.Title, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em)
         }
-        Text("Open Apollo on your PC, go to PIN and type this code. It's only needed once.", color = Xr.TextMuted, fontSize = XrType.BodyLarge, lineHeight = 26.sp)
+        Text(stringResource(R.string.moonlight_pair_pin_body), color = Xr.TextMuted, fontSize = XrType.BodyLarge, lineHeight = 26.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             (pairing.pin ?: "----").forEach { c ->
                 Box(Modifier.size(width = 84.dp, height = 104.dp).clip(RoundedCornerShape(18.dp)).background(Xr.SurfaceHi), contentAlignment = Alignment.Center) {
@@ -409,12 +412,12 @@ private fun PairingCard(pairing: MoonlightModel.Pairing, onCancel: () -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(Xr.Warn))
-            Text("Waiting for the PC", color = Xr.TextDim, fontSize = XrType.Body)
+            Text(stringResource(R.string.moonlight_waiting_pc), color = Xr.TextDim, fontSize = XrType.Body)
         }
         Box(
             Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(Xr.SurfaceHi).clickable(role = Role.Button, onClick = onCancel),
             contentAlignment = Alignment.Center,
-        ) { Text("Cancel", color = Xr.Text, fontSize = XrType.BodyLarge, fontWeight = FontWeight.Bold) }
+        ) { Text(stringResource(R.string.common_cancel), color = Xr.Text, fontSize = XrType.BodyLarge, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -423,13 +426,13 @@ private fun Library(state: MoonlightModel.State, pc: MoonlightModel.Pc, model: M
     var query by remember { mutableStateOf("") }
     val games = state.apps.filter { query.isBlank() || it.appName.contains(query.trim(), ignoreCase = true) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        SectionLabel(if (state.appsLoaded) "Library · ${state.apps.size} apps" else "Library")
+        SectionLabel(if (state.appsLoaded) stringResource(R.string.moonlight_library_count, state.apps.size) else stringResource(R.string.moonlight_library))
         Spacer(Modifier.width(16.dp))
         Spacer(Modifier.weight(1f))
         SearchField(query, { query = it }, Modifier.width(if (compact) 220.dp else 360.dp))
     }
     if (!state.appsLoaded) {
-        Text("Loading games…", color = Xr.TextDim, fontSize = XrType.BodyLarge)
+        Text(stringResource(R.string.moonlight_loading_games), color = Xr.TextDim, fontSize = XrType.BodyLarge)
         return
     }
     LazyVerticalGrid(
@@ -464,7 +467,7 @@ private fun GameTile(pc: MoonlightModel.Pc, game: NvApp, running: Boolean, model
             }
             if (running) {
                 Text(
-                    "Running", color = Xr.OnAccent, fontSize = XrType.Caption, fontWeight = FontWeight.ExtraBold,
+                    stringResource(R.string.home_running), color = Xr.OnAccent, fontSize = XrType.Caption, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(999.dp)).background(Xr.Good).padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
@@ -483,7 +486,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
     ) {
         Icon(Icons.Filled.Search, null, Modifier.size(20.dp), tint = Xr.TextDim)
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Search games", color = Xr.TextDim, fontSize = XrType.BodyLarge)
+            if (value.isEmpty()) Text(stringResource(R.string.moonlight_search_games), color = Xr.TextDim, fontSize = XrType.BodyLarge)
             BasicTextField(
                 value = value, onValueChange = onChange, singleLine = true,
                 textStyle = TextStyle(color = Xr.Text, fontSize = XrType.BodyLarge),
@@ -493,7 +496,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
         }
         if (value.isNotEmpty()) {
             Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button) { onChange("") }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Close, "Clear", Modifier.size(16.dp), tint = Xr.TextDim)
+                Icon(Icons.Filled.Close, stringResource(R.string.home_clear), Modifier.size(16.dp), tint = Xr.TextDim)
             }
         }
     }

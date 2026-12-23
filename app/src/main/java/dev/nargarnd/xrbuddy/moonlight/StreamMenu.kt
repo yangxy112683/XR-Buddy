@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.moonlight
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.app.ActivityOptions
 import android.content.Intent
 import android.graphics.Color as AndroidColor
@@ -172,10 +174,10 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
         var showCommands by remember { mutableStateOf(false) }
         var confirmQuit by remember { mutableStateOf(false) }
         var modeWhy by remember { mutableStateOf<String?>(null) }
-        val appName = game.intent.getStringExtra(Game.EXTRA_APP_NAME) ?: "Stream"
+        val appName = game.intent.getStringExtra(Game.EXTRA_APP_NAME) ?: stringResource(R.string.moonlight_stream_default)
         val stats = game.lastPerfText?.lineSequence()?.firstOrNull { it.isNotBlank() }
 
-        BoxWithConstraints(Modifier.fillMaxSize().background(Xr.ScrimLight).clickable(role = Role.Button, onClickLabel = "Close", onClick = onClose)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Xr.ScrimLight).clickable(role = Role.Button, onClickLabel = stringResource(R.string.common_close), onClick = onClose)) {
             // On a screen too low for the whole panel (the glasses' own display at a large density),
             // its upper part scrolls, and Disconnect and Quit stay in view.
             val low = maxHeight < LOW_BELOW
@@ -188,11 +190,11 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(appName, color = Xr.Text, fontSize = XrType.Title, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(stats ?: "Stats overlay off", color = Xr.TextDim, fontSize = XrType.Small, fontFamily = if (stats != null) XrType.Readout else null, maxLines = 2)
+                        Text(stats ?: stringResource(R.string.moonlight_stats_off), color = Xr.TextDim, fontSize = XrType.Small, fontFamily = if (stats != null) XrType.Readout else null, maxLines = 2)
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionLabel("Glasses show")
+                        SectionLabel(stringResource(R.string.trackpad_glasses_show))
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Xr.Bg).padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -215,7 +217,7 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionLabel("Send keys")
+                        SectionLabel(stringResource(R.string.moonlight_send_keys))
                         keys.chunked(3).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 row.forEach { k ->
@@ -223,38 +225,38 @@ class StreamMenu(private val game: Game) : Game.GameMenuCallbacks {
                                         Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp)).background(Xr.SurfaceHi)
                                             .clickable(role = Role.Button) { thenInGame { XrBuddyApp.from(game).log.log("Moonlight: send ${k.label}"); game.sendKeys(k.codes) } },
                                         contentAlignment = Alignment.Center,
-                                    ) { Text(k.label, color = Xr.Text, fontSize = XrType.Body) }
+                                    ) { Text(if (k.label == "Task Mgr") stringResource(R.string.moonlight_task_mgr) else k.label, color = Xr.Text, fontSize = XrType.Body) }
                                 }
                             }
                         }
                     }
 
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Xr.Bg)) {
-                        MenuRow("Keyboard on the phone") { onClose(); app.session.openTrackpad() }
+                        MenuRow(stringResource(R.string.moonlight_keyboard_phone)) { onClose(); app.session.openTrackpad() }
                         val commands = game.serverCmds.orEmpty()
                         if (commands.isNotEmpty()) {
-                            MenuRow("Server commands", trailing = if (showCommands) "Hide" else "${commands.size}") { showCommands = !showCommands }
+                            MenuRow(stringResource(R.string.moonlight_server_commands), trailing = if (showCommands) stringResource(R.string.moonlight_hide) else "${commands.size}") { showCommands = !showCommands }
                             if (showCommands) commands.forEachIndexed { i, c ->
-                                MenuRow("  $c", trailing = "Run") { thenInGame { game.sendExecServerCmd(i) } }
+                                MenuRow("  $c", trailing = stringResource(R.string.diag_run)) { thenInGame { game.sendExecServerCmd(i) } }
                             }
                         }
-                        MenuRow("Stats overlay", trailing = if (stats != null) "On" else "Off", divider = false) { game.toggleHUD(); onClose() }
+                        MenuRow(stringResource(R.string.moonlight_stats_overlay), trailing = stringResource(if (stats != null) R.string.moonlight_on else R.string.film_off), divider = false) { game.toggleHUD(); onClose() }
                     }
                 }
                 if (confirmQuit) {
-                    Text("Quit $appName on the PC? Unsaved progress is lost.", color = Xr.TextMuted, fontSize = XrType.Body)
+                    Text(stringResource(R.string.moonlight_quit_pc_warn, appName), color = Xr.TextMuted, fontSize = XrType.Body)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
                         Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(Xr.SurfaceHi)
                             .clickable(role = Role.Button) { if (confirmQuit) confirmQuit = false else { hideMenu(); game.disconnect() } },
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (confirmQuit) "Keep playing" else "Disconnect", color = Xr.Text, fontSize = XrType.Body, fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(if (confirmQuit) R.string.moonlight_keep_playing else R.string.moonlight_disconnect), color = Xr.Text, fontSize = XrType.Body, fontWeight = FontWeight.Bold) }
                     Box(
                         Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(if (confirmQuit) Xr.Bad else Xr.Bad.copy(alpha = 0.16f))
                             .clickable(role = Role.Button) { if (confirmQuit) { hideMenu(); game.quitNow() } else confirmQuit = true },
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (confirmQuit) "Quit" else "Quit $appName", color = if (confirmQuit) Xr.OnAccent else Xr.Bad, fontSize = XrType.Body, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp)) }
+                    ) { Text(if (confirmQuit) stringResource(R.string.moonlight_quit) else stringResource(R.string.moonlight_quit_app, appName), color = if (confirmQuit) Xr.OnAccent else Xr.Bad, fontSize = XrType.Body, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp)) }
                 }
             }
         }

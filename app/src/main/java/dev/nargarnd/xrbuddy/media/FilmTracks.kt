@@ -1,6 +1,8 @@
 package dev.nargarnd.xrbuddy.media
 
+import android.content.Context
 import androidx.media3.common.C
+import dev.nargarnd.xrbuddy.R
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
@@ -18,7 +20,7 @@ data class FilmTracks(val audio: List<Choice> = emptyList(), val text: List<Choi
 
     companion object {
         /** The tracks of [tracks] the player can play; a subtitle track labelled [fileLabel] came from a loaded file. */
-        fun of(tracks: Tracks, fileLabel: String?): FilmTracks {
+        fun of(tracks: Tracks, fileLabel: String?, context: Context? = null): FilmTracks {
             val audio = mutableListOf<Choice>()
             val text = mutableListOf<Choice>()
             tracks.groups.forEachIndexed { g, group ->
@@ -26,7 +28,9 @@ data class FilmTracks(val audio: List<Choice> = emptyList(), val text: List<Choi
                 for (t in 0 until group.length) {
                     if (!group.isTrackSupported(t)) continue
                     val f = group.getTrackFormat(t)
-                    val label = if (fileLabel != null && f.label == fileLabel) "$fileLabel · file" else label(f, group.type, list.size + 1)
+                    val label = if (fileLabel != null && f.label == fileLabel) {
+                        context?.getString(R.string.sbs_track_file_suffix, fileLabel) ?: "$fileLabel · file"
+                    } else label(f, group.type, list.size + 1, context)
                     list += Choice("$g:$t", label, group.isTrackSelected(t))
                 }
             }
@@ -42,7 +46,21 @@ data class FilmTracks(val audio: List<Choice> = emptyList(), val text: List<Choi
             return listOfNotNull(lang, extra).joinToString(" · ").ifEmpty { "Track $number" }
         }
 
-        private fun label(f: Format, type: Int, number: Int) = label(f.language, f.label, f.channelCount, type, number)
+        private fun label(f: Format, type: Int, number: Int, context: Context? = null): String {
+            if (context == null) return label(f.language, f.label, f.channelCount, type, number)
+            val displayLocale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+            val lang = f.language?.takeIf { it.isNotBlank() && it != C.LANGUAGE_UNDETERMINED }
+                ?.let { Locale.forLanguageTag(it).getDisplayLanguage(displayLocale).ifBlank { it } }
+            val extra = f.label?.takeIf { it.isNotBlank() && !it.equals(lang, ignoreCase = true) }
+                ?: if (type == C.TRACK_TYPE_AUDIO) channelsName(f.channelCount, context) else null
+            return listOfNotNull(lang, extra).joinToString(" · ").ifEmpty { context.getString(R.string.sbs_track_number, number) }
+        }
+
+        private fun channelsName(channels: Int, context: Context): String? = when (channels) {
+            1 -> context.getString(R.string.sbs_track_mono)
+            2 -> context.getString(R.string.sbs_track_stereo)
+            6 -> "5.1"; 8 -> "7.1"; else -> null
+        }
 
         private fun channelsName(channels: Int): String? = when (channels) {
             1 -> "mono"; 2 -> "stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> null

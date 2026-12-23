@@ -1,5 +1,8 @@
 package dev.nargarnd.xrbuddy.ui
 
+import androidx.compose.ui.res.stringResource
+import dev.nargarnd.xrbuddy.R
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,7 +36,7 @@ import dev.nargarnd.xrbuddy.ui.theme.ValueRow
 import dev.nargarnd.xrbuddy.ui.theme.Xr
 import dev.nargarnd.xrbuddy.ui.theme.XrType
 
-private const val TITLE = "Faster AI 3D on the NPU"
+// Localized title is read via stringResource(R.string.npu_title)
 
 /**
  * Settings › 3D: the Snapdragon NPU for AI 3D. The user supplies Qualcomm's
@@ -42,6 +45,7 @@ private const val TITLE = "Faster AI 3D on the NPU"
 @Composable
 fun NpuControls(app: XrBuddyApp) {
     val context = LocalContext.current
+    val title = stringResource(R.string.npu_title)
     val state by app.npu.state.collectAsStateWithLifecycle()
     var explain by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(OpenInDownloads()) { uri -> if (uri != null) app.npu.install(uri) }
@@ -49,33 +53,33 @@ fun NpuControls(app: XrBuddyApp) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         when (val s = state) {
             is NpuRuntime.State.Unavailable -> AvailableWhen(s.reason) {
-                Column { ValueRow(TITLE, "Set up"); Caption("Off: AI 3D uses the GPU") }
+                Column { ValueRow(title, stringResource(R.string.npu_set_up)); Caption(stringResource(R.string.npu_off_gpu)) }
             }
             NpuRuntime.State.NotSetUp -> {
-                ValueRow(TITLE, "Set up", onClick = { explain = true })
-                Caption("Off: AI 3D uses the GPU. Twice as fast, with less battery, once set up.")
+                ValueRow(title, stringResource(R.string.npu_set_up), onClick = { explain = true })
+                Caption(stringResource(R.string.npu_off_gpu_promo))
             }
             is NpuRuntime.State.Failed -> {
-                ValueRow(TITLE, "Set up", onClick = { explain = true })
+                ValueRow(title, stringResource(R.string.npu_set_up), onClick = { explain = true })
                 Caption(s.message, warn = true)
                 // What failed, for a bug report: the device report keeps it too.
-                Caption("Details: ${s.detail}")
+                Caption(stringResource(R.string.npu_details, s.detail))
             }
             is NpuRuntime.State.Downloading -> {
-                ValueRow(TITLE, s.percent?.let { "Downloading… $it %" } ?: "Downloading…")
-                Caption("This carries on if you leave this screen.")
+                ValueRow(title, s.percent?.let { stringResource(R.string.npu_downloading_pct, it) } ?: stringResource(R.string.npu_downloading))
+                Caption(stringResource(R.string.npu_carries_on))
             }
             NpuRuntime.State.Checking -> {
-                ValueRow(TITLE, "Checking the file…")
-                Caption("This carries on if you leave this screen.")
+                ValueRow(title, stringResource(R.string.npu_checking))
+                Caption(stringResource(R.string.npu_carries_on))
             }
             is NpuRuntime.State.Preparing -> {
-                ValueRow(TITLE, "Preparing…")
+                ValueRow(title, stringResource(R.string.npu_preparing))
                 Caption(s.step)
             }
             is NpuRuntime.State.Ready -> {
-                ToggleRow(TITLE, s.enabled, caption = if (s.enabled) "On: Qualcomm runtime ${s.version}" else "Off: AI 3D uses the GPU") { app.npu.setEnabled(it) }
-                QuietButton("Remove the Qualcomm files") { app.npu.remove() }
+                ToggleRow(title, s.enabled, caption = if (s.enabled) stringResource(R.string.npu_on_version, s.version) else stringResource(R.string.npu_off_gpu)) { app.npu.setEnabled(it) }
+                QuietButton(stringResource(R.string.npu_remove_files)) { app.npu.remove() }
             }
         }
     }
@@ -84,27 +88,24 @@ fun NpuControls(app: XrBuddyApp) {
         val release = NpuRuntime.LATEST
         AlertDialog(
             onDismissRequest = { explain = false },
-            title = { Text("Faster AI 3D needs one file from Qualcomm") },
+            title = { Text(stringResource(R.string.npu_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Your phone's NPU can run AI 3D about twice as fast, with less battery. The software that drives it " +
-                            "belongs to Qualcomm, and its licence doesn't let XR Buddy include it in the app. You can get it " +
-                            "free from Qualcomm, as one file:",
+                        stringResource(R.string.npu_dialog_body1),
                     )
-                    Text("${release.fileName} (${release.megabytes} MB), from Maven Central", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.npu_dialog_file, release.fileName, release.megabytes), fontWeight = FontWeight.Bold)
                     Text(
-                        "XR Buddy keeps only the part your phone needs (about 240 MB on the phone, with AI 3D prepared for it) " +
-                            "and deletes the download. By downloading it, you accept Qualcomm's terms.",
+                        stringResource(R.string.npu_dialog_body2),
                     )
-                    QuietButton("Read Qualcomm's terms", color = Xr.Accent) { openUrl(context, NpuRuntime.TERMS_URL) }
+                    QuietButton(stringResource(R.string.npu_read_terms), color = Xr.Accent) { openUrl(context, NpuRuntime.TERMS_URL) }
                 }
             },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
-                    TextButton(onClick = { explain = false; app.npu.download() }) { Text("Download (${release.megabytes} MB)") }
-                    TextButton(onClick = { explain = false; pick.launch(PICK_TYPES) }) { Text("I already have the file") }
-                    TextButton(onClick = { explain = false }) { Text("Not now") }
+                    TextButton(onClick = { explain = false; app.npu.download() }) { Text(stringResource(R.string.npu_download_btn, release.megabytes)) }
+                    TextButton(onClick = { explain = false; pick.launch(PICK_TYPES) }) { Text(stringResource(R.string.npu_already_have)) }
+                    TextButton(onClick = { explain = false }) { Text(stringResource(R.string.npu_not_now)) }
                 }
             },
         )

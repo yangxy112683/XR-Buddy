@@ -1,5 +1,6 @@
 package dev.nargarnd.xrbuddy.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember

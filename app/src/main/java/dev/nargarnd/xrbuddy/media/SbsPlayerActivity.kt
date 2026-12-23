@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.media
 
+import dev.nargarnd.xrbuddy.R
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import android.view.Display
 import android.view.KeyEvent
@@ -156,12 +158,12 @@ private fun SbsPlayerScreen(sbs: SbsSession) {
                                     Text(s.title, color = Xr.Text, fontSize = XrType.TitleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     // No "tap to play": the glasses show no pointer during a film, the phone is the remote.
                                     Text(
-                                        "${clock(s.positionMs)} / ${clock(s.durationMs)}" + if (s.paused) "  ·  paused" else "",
+                                        "${clock(s.positionMs)} / ${clock(s.durationMs)}" + if (s.paused) stringResource(R.string.sbs_player_paused_suffix) else "",
                                         color = Xr.TextMuted, fontSize = XrType.BodyLarge,
                                     )
                                 }
                                 is SbsSession.State.Preparing -> Text(s.step.replaceFirstChar { it.uppercase() } + "…", color = Xr.TextDim, fontSize = XrType.BodyLarge)
-                                else -> Text("Loading…", color = Xr.TextDim, fontSize = XrType.BodyLarge)
+                                else -> Text(stringResource(R.string.sbs_player_loading), color = Xr.TextDim, fontSize = XrType.BodyLarge)
                             }
                         }
                     }

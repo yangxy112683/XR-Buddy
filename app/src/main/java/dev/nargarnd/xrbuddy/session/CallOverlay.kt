@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.session
 
+import dev.nargarnd.xrbuddy.R
+
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -41,12 +43,12 @@ class CallOverlay(context: Context, display: Display) {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(16), 0, 0)
                 addView(Button(windowContext).apply {
-                    text = "Answer  (hold Volume Up)"; setOnClickListener { onAnswer() }
+                    text = windowContext.getString(R.string.call_answer); setOnClickListener { onAnswer() }
                     setBackgroundColor(Color.rgb(46, 160, 67)); setTextColor(Color.WHITE)
                 })
                 addView(View(windowContext), LinearLayout.LayoutParams(dp(16), 1))
                 addView(Button(windowContext).apply {
-                    text = "Decline  (hold Volume Down)"; setOnClickListener { onReject() }
+                    text = windowContext.getString(R.string.call_decline); setOnClickListener { onReject() }
                     setBackgroundColor(Color.rgb(200, 60, 60)); setTextColor(Color.WHITE)
                 })
             })

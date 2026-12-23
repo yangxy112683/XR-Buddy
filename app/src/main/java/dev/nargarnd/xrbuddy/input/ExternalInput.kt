@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import com.limelight.Game
 import com.limelight.binding.input.evdev.EvdevListener
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.glasses.Viture
 import dev.nargarnd.xrbuddy.session.KeyAccessibilityService
 import dev.nargarnd.xrbuddy.shell.IShellService
@@ -552,3 +553,13 @@ fun ExternalInput.State.label(): String = when {
     else -> "Mouse and keyboard on the glasses while the trackpad is in front"
 }
 
+fun ExternalInput.State.label(context: Context): String = context.getString(
+    when {
+        !on -> R.string.ext_input_on_phone
+        keyService -> R.string.ext_input_on_glasses
+        else -> R.string.ext_input_on_glasses_trackpad
+    },
+)
+
+fun ExternalInput.State.why(context: Context): String? =
+    if (session && on && devices > 0 && !keyService) context.getString(R.string.ext_input_why_key_service) else null

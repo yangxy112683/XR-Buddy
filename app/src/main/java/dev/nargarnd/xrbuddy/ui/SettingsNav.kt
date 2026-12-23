@@ -1,5 +1,7 @@
 package dev.nargarnd.xrbuddy.ui
 
+import androidx.annotation.StringRes
+import dev.nargarnd.xrbuddy.R
 import dev.nargarnd.xrbuddy.tour.Tour
 import dev.nargarnd.xrbuddy.tour.Tours
 
@@ -11,7 +13,13 @@ internal enum class Screen {
 }
 
 /** A row of Settings: the subsection it opens, its title, and what is inside (shown on its right). */
-internal data class SettingsSection(val screen: Screen, val title: String, val inside: String)
+internal data class SettingsSection(
+    val screen: Screen,
+    val title: String,
+    val inside: String,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val insideRes: Int,
+)
 
 /**
  * Settings' rows: A to Z, then Advanced at the end (#120). The hints are short, to fit at the
@@ -19,17 +27,17 @@ internal data class SettingsSection(val screen: Screen, val title: String, val i
  * ([dev.nargarnd.xrbuddy.ui.theme.ChevronRow]).
  */
 internal val SETTINGS_SECTIONS = listOf(
-    SettingsSection(Screen.Settings3D, "3D", "Depth, NPU"),
-    SettingsSection(Screen.SettingsTour, "App tour", "Skip, reset"),
-    SettingsSection(Screen.SettingsCamera, "Camera", "Smoother camera"),
-    SettingsSection(Screen.Diagnostics, "Diagnostics & logs", "Log, tools"),
-    SettingsSection(Screen.SettingsDisplay, "Display", "120 Hz, density, cursor"),
-    SettingsSection(Screen.SettingsHud, "HUD", "Colour, fill, glow, strokes"),
-    SettingsSection(Screen.SettingsSession, "Session", "Start, trackpad, head tracking, app"),
-    SettingsSection(Screen.SettingsSound, "Sound", "Display link audio"),
-    SettingsSection(Screen.SettingsTrackpad, "Trackpad", "Pointer, scroll, mouse"),
-    SettingsSection(Screen.SpaceSettings, "XR Space", "Calibrate, text size"),
-    SettingsSection(Screen.Advanced, "Advanced", "USB, SDK log, picture"),
+    SettingsSection(Screen.Settings3D, "3D", "Depth, NPU", R.string.settings_nav_3d, R.string.settings_nav_3d_inside),
+    SettingsSection(Screen.SettingsTour, "App tour", "Skip, reset", R.string.settings_nav_tour, R.string.settings_nav_tour_inside),
+    SettingsSection(Screen.SettingsCamera, "Camera", "Smoother camera", R.string.settings_nav_camera, R.string.settings_nav_camera_inside),
+    SettingsSection(Screen.Diagnostics, "Diagnostics & logs", "Log, tools", R.string.settings_nav_diagnostics, R.string.settings_nav_diagnostics_inside),
+    SettingsSection(Screen.SettingsDisplay, "Display", "120 Hz, density, cursor", R.string.settings_nav_display, R.string.settings_nav_display_inside),
+    SettingsSection(Screen.SettingsHud, "HUD", "Colour, fill, glow, strokes", R.string.settings_nav_hud, R.string.settings_nav_hud_inside),
+    SettingsSection(Screen.SettingsSession, "Session", "Start, trackpad, head tracking, app", R.string.settings_nav_session, R.string.settings_nav_session_inside),
+    SettingsSection(Screen.SettingsSound, "Sound", "Display link audio", R.string.settings_nav_sound, R.string.settings_nav_sound_inside),
+    SettingsSection(Screen.SettingsTrackpad, "Trackpad", "Pointer, scroll, mouse", R.string.settings_nav_trackpad, R.string.settings_nav_trackpad_inside),
+    SettingsSection(Screen.SpaceSettings, "XR Space", "Calibrate, text size", R.string.settings_nav_space, R.string.settings_nav_space_inside),
+    SettingsSection(Screen.Advanced, "Advanced", "USB, SDK log, picture", R.string.settings_nav_advanced, R.string.settings_nav_advanced_inside),
 )
 
 /**
