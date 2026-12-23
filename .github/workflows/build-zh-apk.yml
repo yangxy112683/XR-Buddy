@@ -1,0 +1,226 @@
+# Builds the zh-CN APKs (Release + optional Debug) on demand and publishes them as a
+# GitHub Draft Release. Added by the fork (XRBUDDY-GHA-1); upstream ci.yml is untouched.
+#
+# - Triggered only by hand (workflow_dispatch) or by pushing a zh-build-* tag. No schedule,
+#   no branch pushes, so it never runs by itself.
+# - Checks out with lfs: false. The Depth Anything 3 Small models come from actions/cache,
+#   falling back to the permanent release "depth-models-da3" (zero Git LFS bandwidth).
+# - Release signing uses the repository secrets RELEASE_KEYSTORE_BASE64,
+#   RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD, restored to a
+#   temporary keystore and removed again at the end. Nothing secret is printed.
+# - APKs go to a Draft Release (not Actions artifacts).
+name: Build ZH APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag, or commit SHA to build'
+        required: false
+        default: 'feat/i18n-zh-cn-main'
+        type: string
+      release_tag:
+        description: 'Optional Draft Release tag (auto-generated if empty)'
+        required: false
+        default: ''
+        type: string
+      build_debug:
+        description: 'Also build Debug APK'
+        required: false
+        default: true
+        type: boolean
+  push:
+    tags: ['zh-build-*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-zh-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MODEL_RELEASE_TAG: depth-models-da3
+  EXPECTED_CERT_SHA256: ed7fe3d1fdc6bf9c6bea800f913890f1c661b149862f703ef7fc53acadf23641
+
+jobs:
+  build-apk:
+    name: Build signed ZH APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          submodules: recursive
+          lfs: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore depth models from cache
+        id: model-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/depth-models-da3
+          key: depth-models-da3-v1-06d27208-84adf00e
+
+      - name: Download depth models from release (cache miss)
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/depth-models-da3"
+          gh release download "$MODEL_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/depth-models-da3" --clobber
+
+      - name: Verify depth models and install into assets
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/depth-models-da3" && sha256sum -c MODEL_SHA256SUMS.txt)
+          mkdir -p app/src/main/assets/models
+          cp -f "$RUNNER_TEMP/depth-models-da3/depth_anything_3_small_308x546.tflite" \
+                "$RUNNER_TEMP/depth-models-da3/depth_anything_3_small_224x392.tflite" \
+                "$RUNNER_TEMP/depth-models-da3/LICENSE-depth-anything-3.txt" \
+                app/src/main/assets/models/
+          ls -la app/src/main/assets/models/
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Prepare release signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          [ -n "${RELEASE_KEYSTORE_BASE64:-}" ] || { echo "::error::Repository secret RELEASE_KEYSTORE_BASE64 is not set."; missing=1; }
+          [ -n "${RELEASE_STORE_PASSWORD:-}" ] || { echo "::error::Repository secret RELEASE_STORE_PASSWORD is not set."; missing=1; }
+          [ -n "${RELEASE_KEY_ALIAS:-}" ] || { echo "::error::Repository secret RELEASE_KEY_ALIAS is not set."; missing=1; }
+          [ -n "${RELEASE_KEY_PASSWORD:-}" ] || { echo "::error::Repository secret RELEASE_KEY_PASSWORD is not set."; missing=1; }
+          [ "$missing" -eq 0 ] || exit 1
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/xr-buddy-release.jks"
+          chmod 600 "$RUNNER_TEMP/xr-buddy-release.jks"
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/xr-buddy-release.jks"
+            printf 'storePassword=%s\n' "$RELEASE_STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$RELEASE_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$RELEASE_KEY_PASSWORD"
+          } > keystore.properties
+          chmod 600 keystore.properties
+          echo "Release signing material prepared."
+
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Build Debug APK
+        if: github.event_name == 'push' || inputs.build_debug == true
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Verify signature and red-line checks
+        env:
+          BUILD_DEBUG: ${{ github.event_name == 'push' || inputs.build_debug == true }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ]; then echo "::error::Android SDK location not set."; exit 1; fi
+          BT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -n1)"
+          APKSIGNER="${BT}apksigner"
+          echo "Using $APKSIGNER"
+
+          RELEASE_APK=app/build/outputs/apk/release/app-release.apk
+          DEBUG_APK=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$RELEASE_APK"
+
+          OUT="$("$APKSIGNER" verify --verbose --print-certs "$RELEASE_APK")"
+          echo "$OUT"
+          echo "$OUT" | grep -Eq 'Verified using v2 scheme \(APK Signature Scheme v2\): true' \
+            || { echo "::error::Release APK is not signed with APK Signature Scheme v2."; exit 1; }
+          echo "$OUT" | grep -qi "SHA-256 digest: $EXPECTED_CERT_SHA256" \
+            || { echo "::error::Release APK signer certificate SHA-256 does not match $EXPECTED_CERT_SHA256."; exit 1; }
+          echo "Release signature OK (v2, expected certificate)."
+
+          check_apk() {
+            local apk="$1"
+            local listing
+            listing="$(unzip -l "$apk")"
+            # Entry names only (last column). Plain variables + grep without -q, so that
+            # pipefail cannot turn an early-exiting grep (SIGPIPE) into a false result.
+            local names
+            names="$(printf '%s\n' "$listing" | awk 'NR > 3 { print $NF }')"
+            local f
+            for f in assets/models/depth_anything_3_small_308x546.tflite \
+                     assets/models/depth_anything_3_small_224x392.delta \
+                     assets/models/LICENSE-depth-anything-3.txt; do
+              if ! grep -Fx -- "$f" <<< "$names" > /dev/null; then
+                echo "::error::$apk is missing $f"; return 1
+              fi
+            done
+            local p
+            for p in 'libglasses\.so' 'libQnn' 'libSnpe' '\.jks' '\.keystore' 'keystore\.properties' '\.box-store-snap-'; do
+              if grep -E -- "$p" <<< "$names" > /dev/null; then
+                echo "::error::$apk contains a forbidden entry matching /$p/"
+                grep -E -- "$p" <<< "$names" || true
+                return 1
+              fi
+            done
+            echo "Red-line checks OK: $apk"
+          }
+
+          check_apk "$RELEASE_APK"
+          if [ "$BUILD_DEBUG" = "true" ] && [ -f "$DEBUG_APK" ]; then
+            check_apk "$DEBUG_APK"
+          fi
+
+      - name: Publish Draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          REF_NAME: ${{ github.ref_name }}
+          BUILD_DEBUG: ${{ github.event_name == 'push' || inputs.build_debug == true }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          FULL_SHA=$(git rev-parse HEAD)
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_RELEASE_TAG" ]; then
+            TAG="$INPUT_RELEASE_TAG"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="zh-build-${SHORT_SHA}-run-${GITHUB_RUN_ID}"
+          fi
+          OUT="$RUNNER_TEMP/release-out"
+          mkdir -p "$OUT"
+          cp -f app/build/outputs/apk/release/app-release.apk "$OUT/xr-buddy-${SHORT_SHA}-zh-cn-release-arm64.apk"
+          if [ "$BUILD_DEBUG" = "true" ] && [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+            cp -f app/build/outputs/apk/debug/app-debug.apk "$OUT/xr-buddy-${SHORT_SHA}-zh-cn-debug-arm64.apk"
+          fi
+          (cd "$OUT" && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          NOTES="$(printf '%s\n' \
+            "Draft build of XR Buddy (zh-CN) from commit ${FULL_SHA}." \
+            "" \
+            "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "- Release APK signed with the existing release key (v2, cert SHA-256 ${EXPECTED_CERT_SHA256})." \
+            "- Depth models: Depth Anything 3 Small (Apache-2.0), bundled from release ${MODEL_RELEASE_TAG}." \
+            "- Checksums are in SHA256SUMS.txt.")"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$FULL_SHA" \
+            --title "XR Buddy ZH ($TAG)" --notes "$NOTES" "$OUT"/*
+          echo "Draft release $TAG created."
+
+      - name: Clean up signing material
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/xr-buddy-release.jks" keystore.properties
+          echo "Signing material removed."
